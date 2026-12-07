@@ -50,6 +50,8 @@ Open **http://localhost:3000** and choose the demo company. Checks: `npm run lin
 `npm test`, `npm run build`. `npm run test:e2e` starts its own API with a fresh demo database (ports 8001
 and 3100), so it never touches your data.
 
+To put it online as a read-only demo (Render + Vercel), follow **DEPLOY.md**.
+
 ## Turn on the Claude AI agents (optional)
 
 Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (from console.anthropic.com).

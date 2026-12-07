@@ -3,6 +3,8 @@ import os
 os.environ["DATABASE_URL"] = "sqlite:///./test_esg.db"
 os.environ["ANTHROPIC_API_KEY"] = ""  # tests always run the deterministic offline AI
 os.environ["API_KEY"] = ""
+os.environ["READ_ONLY"] = ""  # a developer's .env must not change test behaviour
+os.environ["SEED_DEMO"] = ""
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

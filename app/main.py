@@ -1,19 +1,37 @@
 """ESG Compass API. Run:  uvicorn app.main:app --reload   then open http://localhost:8000/docs"""
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+import re
+
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
 
 from app import config
-from app.database import Base, engine
+from app.database import Base, SessionLocal, engine
+from app.models import Company
 from app.deps import require_api_key
 from app.routers import ai, analytics, audit_routes, companies, data, reports, scenarios, suppliers
 from app.services.ai import ai_enabled
 
 
+def seed_if_empty() -> bool:
+    """Load the demo company when SEED_DEMO is on and there are no companies yet."""
+    if not config.SEED_DEMO:
+        return False
+    with SessionLocal() as db:
+        if db.scalars(select(Company.id).limit(1)).first() is not None:
+            return False
+    from scripts.seed_demo import seed
+    seed()
+    return True
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
+    seed_if_empty()
     yield
 
 
@@ -24,6 +42,25 @@ app = FastAPI(
                 "scenario analysis, AI agents, supplier module and a tamper-evident audit trail.",
     lifespan=lifespan,
 )
+# POST endpoints that only calculate or read, and never save anything.
+READ_ONLY_SAFE_POSTS = [
+    re.compile(r"^/companies/\d+/scenarios$"),
+    re.compile(r"^/companies/\d+/ai/(copilot|draft|check-claim)$"),
+    re.compile(r"^/companies/\d+/documents/\d+/extract$"),
+]
+
+
+@app.middleware("http")
+async def read_only_guard(request: Request, call_next):
+    """In READ_ONLY mode (public demo), refuse every request that could change data."""
+    if config.READ_ONLY and request.method not in ("GET", "HEAD", "OPTIONS"):
+        safe = request.method == "POST" and any(p.match(request.url.path) for p in READ_ONLY_SAFE_POSTS)
+        if not safe:
+            return JSONResponse(status_code=403, content={
+                "detail": "This is a read-only demo. Changes are switched off."})
+    return await call_next(request)
+
+
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 secured = [Depends(require_api_key)]
@@ -35,4 +72,4 @@ app.include_router(suppliers.portal)
 
 @app.get("/health", tags=["0. System"])
 def health():
-    return {"status": "ok", "ai_mode": "claude" if ai_enabled() else "offline"}
+    return {"status": "ok", "ai_mode": "claude" if ai_enabled() else "offline", "read_only": config.READ_ONLY}

@@ -213,7 +213,7 @@ export default function CompanyPage({ params, searchParams }: PageProps<"/compan
         ← All companies
       </Link>
       <div className="mt-3">
-        <Suspense fallback={<p className="text-gray-500">Loading dashboard…</p>}>
+        <Suspense fallback={<p className="text-gray-500">Loading dashboard… The demo server can take up to a minute to wake up.</p>}>
           <Dashboard params={params} searchParams={searchParams} />
         </Suspense>
       </div>

@@ -41,7 +41,7 @@ export default function Home() {
       <p className="mt-1 mb-6 text-gray-600">
         Choose a company to see its ESG score, emissions and gaps.
       </p>
-      <Suspense fallback={<p className="text-gray-500">Loading companies…</p>}>
+      <Suspense fallback={<p className="text-gray-500">Loading companies… The demo server can take up to a minute to wake up.</p>}>
         <CompanyList />
       </Suspense>
     </>

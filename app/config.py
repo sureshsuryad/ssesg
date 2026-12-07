@@ -25,3 +25,13 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
 DATA_DIR = Path(__file__).resolve().parent / "data"
+
+
+def _flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+# Public demo: block every request that would change data (see app/main.py).
+READ_ONLY = _flag("READ_ONLY")
+# Load the demo company at startup when the database has no companies yet.
+SEED_DEMO = _flag("SEED_DEMO")

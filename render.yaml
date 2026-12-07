@@ -1,0 +1,25 @@
+# Render Blueprint for the ESG Compass API (public read-only demo).
+# On Render: New > Blueprint > pick this repo. See DEPLOY.md.
+services:
+  - type: web
+    name: esg-compass-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      # Demo: the database is a SQLite file that is rebuilt with the demo
+      # company every time the service starts. Nothing can be changed.
+      - key: READ_ONLY
+        value: "true"
+      - key: SEED_DEMO
+        value: "true"
+      - key: DATABASE_URL
+        value: sqlite:///./esg_compass.db
+      # Shared secret: the website sends it, so only your website can read the API.
+      - key: API_KEY
+        generateValue: true

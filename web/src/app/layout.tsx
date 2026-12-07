@@ -33,6 +33,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Link>
           </div>
         </header>
+        {process.env.READ_ONLY_DEMO === "true" && (
+          <p className="bg-emerald-50 px-4 py-2 text-center text-sm text-emerald-900">
+            Read-only demo with sample data. Figures use starter emission factors
+            that have not yet been verified.
+          </p>
+        )}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}
         </main>
