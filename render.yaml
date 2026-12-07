@@ -1,4 +1,4 @@
-# Render Blueprint for the ESG Compass API (public read-only demo).
+# Render Blueprint for the ESG Compass API.
 # On Render: New > Blueprint > pick this repo. See DEPLOY.md.
 services:
   - type: web
@@ -12,14 +12,13 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
-      # Demo: the database is a SQLite file that is rebuilt with the demo
-      # company every time the service starts. Nothing can be changed.
-      - key: READ_ONLY
-        value: "true"
+      # Loads the public demo company and its two demo sign-ins when the database is empty.
       - key: SEED_DEMO
         value: "true"
-      - key: DATABASE_URL
-        value: sqlite:///./esg_compass.db
-      # Shared secret: the website sends it, so only your website can read the API.
-      - key: API_KEY
+      # Signs login tokens; Render makes a long random value once and keeps it.
+      - key: JWT_SECRET
         generateValue: true
+      # Your PostgreSQL connection string (for example from Neon). Without it the API uses a
+      # SQLite file that is wiped whenever the free service restarts. See DEPLOY.md.
+      - key: DATABASE_URL
+        sync: false

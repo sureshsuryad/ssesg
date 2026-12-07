@@ -28,6 +28,8 @@ class Company(Base):
     sector: Mapped[str] = mapped_column(String(50), default="manufacturing")
     state: Mapped[str | None] = mapped_column(String(80), nullable=True)
     listed: Mapped[bool] = mapped_column(default=False)
+    # The public sample company: anyone may look at it, only its members may change it.
+    is_demo: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     sites: Mapped[list["Site"]] = relationship(back_populates="company", cascade="all, delete-orphan")
@@ -113,5 +115,31 @@ class AuditLog(Base):
     before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     after: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[str] = mapped_column(String(40))
-    prev_hash: Mapped[str] = mapped_column(String(64))
+    # Unique: two writers that read the same "last entry" cannot both append (no silent fork in the chain).
+    prev_hash: Mapped[str] = mapped_column(String(64), unique=True)
     hash: Mapped[str] = mapped_column(String(64))
+
+
+class User(Base):
+    """A person who signs in. Platform admins (is_admin) can see every company."""
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    password_hash: Mapped[str] = mapped_column(String(300))
+    is_admin: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Membership(Base):
+    """What a user may do in one company.
+
+    viewer: read only. data_entry: enter and submit data. approver: also approve or reject
+    (never their own entries). admin: also manage sites, targets, suppliers and members.
+    """
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("user_id", "company_id", name="uq_membership"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    role: Mapped[str] = mapped_column(String(20))

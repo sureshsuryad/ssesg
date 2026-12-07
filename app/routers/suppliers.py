@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import current_user, get_company
-from app.models import Company, Supplier
+from app.deps import company_role, get_company, require_user
+from app.models import Company, Supplier, User
 from app.schemas import SupplierIn, SupplierResponseIn
 from app.services import audit
 
@@ -26,12 +26,12 @@ def _risk(s: Supplier) -> str:
 
 
 @router.post("/companies/{company_id}/suppliers", status_code=201)
-def invite_supplier(body: SupplierIn, company: Company = Depends(get_company), db: Session = Depends(get_db),
-                    user: str = Depends(current_user)):
+def invite_supplier(body: SupplierIn, company: Company = Depends(company_role("data_entry")),
+                    db: Session = Depends(get_db), user: User = Depends(require_user)):
     s = Supplier(company_id=company.id, access_token=secrets.token_urlsafe(24), **body.model_dump())
     db.add(s)
     db.flush()
-    audit.log(db, user, "invite", "supplier", s.id, company.id, after=body.model_dump())
+    audit.log(db, user.email, "invite", "supplier", s.id, company.id, after=body.model_dump())
     db.commit()
     return {"id": s.id, "name": s.name, "portal_path": f"/supplier-portal/{s.access_token}",
             "message": "Send this link to the supplier. They can answer without an account."}

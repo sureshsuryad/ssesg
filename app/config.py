@@ -1,5 +1,6 @@
 """App settings, read from environment variables (or a .env file)."""
 import os
+import secrets
 from pathlib import Path
 
 
@@ -34,10 +35,19 @@ def _flag(name: str, default: bool = False) -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-# On Render (which sets RENDER=true) the API is the public demo, so it is
-# read-only and seeded unless READ_ONLY / SEED_DEMO are explicitly set to false.
+# On Render (which sets RENDER=true) the demo company is loaded unless SEED_DEMO=false.
 _ON_RENDER = _flag("RENDER")
-# Public demo: block every request that would change data (see app/main.py).
-READ_ONLY = _flag("READ_ONLY", default=_ON_RENDER)
-# Load the demo company at startup when the database has no companies yet.
+# Emergency switch: block every request that would change data (see app/main.py).
+READ_ONLY = _flag("READ_ONLY")
+# Load the demo company (and its two demo sign-ins) when the database has no companies yet.
 SEED_DEMO = _flag("SEED_DEMO", default=_ON_RENDER)
+# Anyone may create an account (and then their own company). Set ALLOW_SIGNUP=false to close it.
+ALLOW_SIGNUP = _flag("ALLOW_SIGNUP", default=True)
+
+# Signs login tokens. Set it in production; without it a random one is made at each start,
+# which signs everyone out whenever the server restarts.
+JWT_SECRET = os.getenv("JWT_SECRET", "").strip() or secrets.token_urlsafe(48)
+JWT_SECRET_IS_RANDOM = not os.getenv("JWT_SECRET", "").strip()
+# Optional platform admin created (or updated) at start-up; can see every company.
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")

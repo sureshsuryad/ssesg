@@ -11,6 +11,7 @@ class CompanyIn(BaseModel):
 
 class CompanyOut(CompanyIn):
     id: int
+    is_demo: bool = False
 
 
 class SiteIn(BaseModel):
@@ -128,3 +129,29 @@ class SupplierResponseIn(BaseModel):
     has_ethics_policy: bool | None = None
     has_human_rights_policy: bool | None = None
     women_workforce_pct: float | None = Field(default=None, ge=0, le=100)
+
+
+ROLE_PATTERN = r"^(viewer|data_entry|approver|admin)$"
+
+
+class RegisterIn(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    email: str = Field(min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=8, max_length=200)
+
+
+class LoginIn(BaseModel):
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
+
+
+class MemberIn(BaseModel):
+    email: str = Field(min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    role: str = Field(pattern=ROLE_PATTERN)
+    # Needed only when this person has no account yet: their first password, shared with them by you.
+    name: str | None = Field(default=None, max_length=200)
+    password: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class RoleIn(BaseModel):
+    role: str = Field(pattern=ROLE_PATTERN)

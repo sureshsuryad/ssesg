@@ -61,17 +61,24 @@ def band(score: float) -> str:
     return "Laggard"
 
 
+def _overall(pillar_acc: dict[str, list[float]], weights: dict[str, float]) -> float | None:
+    """Sector-weighted average of the pillars that have data (unrounded)."""
+    pillars = {p: acc[0] / acc[1] for p, acc in pillar_acc.items() if acc[1]}
+    used = {p: w for p, w in weights.items() if p in pillars}
+    if not used:
+        return None
+    return sum(pillars[p] * w for p, w in used.items()) / sum(used.values())
+
+
 def score(values: dict[str, float], sector: str = "default") -> dict:
     bm = benchmarks()
     sector_key = sector if sector in bm["sector_weights"] else "default"
     kpis = compute_kpis(values)
     detail = []
     pillar_acc = {"E": [0.0, 0.0], "S": [0.0, 0.0], "G": [0.0, 0.0]}  # [weighted sum, weight used]
-    pillar_total_weight = {"E": 0.0, "S": 0.0, "G": 0.0}
 
     for key, spec in bm["kpis"].items():
         p = spec["pillar"]
-        pillar_total_weight[p] += spec["weight"]
         val = kpis.get(key)
         worst, best = _bound(spec, "worst", sector_key), _bound(spec, "best", sector_key)
         if val is None:
@@ -84,18 +91,25 @@ def score(values: dict[str, float], sector: str = "default") -> dict:
         detail.append({"kpi": key, "label": spec["label"], "pillar": p, "value": round(val, 2), "score": round(s, 1),
                        "weight": spec["weight"], "action": spec["action"], "missing": False})
 
-    pillars = {p: (round(acc[0] / acc[1], 1) if acc[1] else None) for p, acc in pillar_acc.items()}
     weights = bm["sector_weights"][sector_key]
-    used = {p: w for p, w in weights.items() if pillars[p] is not None}
-    overall = round(sum(pillars[p] * w for p, w in used.items()) / sum(used.values()), 1) if used else None
+    pillars = {p: (round(acc[0] / acc[1], 1) if acc[1] else None) for p, acc in pillar_acc.items()}
+    raw_overall = _overall(pillar_acc, weights)
+    overall = round(raw_overall, 1) if raw_overall is not None else None
 
-    # Gap ranking: points the overall score would gain if the KPI reached 'best'.
+    # Gap ranking: exactly how many overall points the score would gain if this KPI reached 'best'.
+    # For a missing KPI this re-runs the same weighting the score uses (weights are re-scaled over
+    # the KPIs that have data), so the gain is not overstated as if the KPI scored zero today.
     gaps = []
     for d in detail:
         p = d["pillar"]
-        pillar_weight_share = d["weight"] / pillar_total_weight[p]
-        current = d["score"] if d["score"] is not None else 0.0
-        gain = (100 - current) * pillar_weight_share * weights[p]
+        trial = {k: list(v) for k, v in pillar_acc.items()}
+        if d["missing"]:
+            trial[p][0] += 100 * d["weight"]
+            trial[p][1] += d["weight"]
+        else:
+            trial[p][0] += (100 - d["score"]) * d["weight"]
+        new_overall = _overall(trial, weights)
+        gain = (new_overall - (raw_overall or 0.0)) if new_overall is not None else 0.0
         if gain >= 0.5:
             gaps.append({"kpi": d["kpi"], "label": d["label"], "pillar": p,
                          "potential_points": round(gain, 1), "missing_data": d["missing"], "action": d["action"]})
@@ -111,5 +125,6 @@ def score(values: dict[str, float], sector: str = "default") -> dict:
         "kpi_coverage_pct": round(filled / len(detail) * 100, 1),
         "kpis": detail,
         "top_gaps": gaps[:5],
+        "gaps": gaps,
         "scale": "0-100, higher is better (same direction as SEBI's ESG rating scale)",
     }

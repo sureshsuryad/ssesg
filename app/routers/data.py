@@ -4,8 +4,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import current_user, get_company
-from app.models import Company, MetricValue, Site
+from app.deps import company_role, get_company, require_user
+from app.models import Company, MetricValue, Site, User
 from app.reference import metrics
 from app.schemas import StatusChange, ValueIn, ValueOut, ValuesBulkIn
 from app.services import audit
@@ -15,6 +15,8 @@ router = APIRouter(tags=["2. Data entry and approvals"])
 TRANSITIONS = {"submit": ({"draft", "rejected"}, "submitted"),
                "approve": ({"submitted"}, "approved"),
                "reject": ({"submitted", "approved"}, "rejected")}
+# Who may do each action: entering and submitting is data entry; approving and rejecting is for approvers.
+ACTION_ROLE = {"submit": "data_entry", "approve": "approver", "reject": "approver"}
 
 
 @router.get("/metrics")
@@ -66,10 +68,10 @@ def upsert_values(db: Session, company: Company, fy: str, items: list[ValueIn], 
 
 
 @router.put("/companies/{company_id}/values", response_model=list[ValueOut])
-def save_values(body: ValuesBulkIn, company: Company = Depends(get_company), db: Session = Depends(get_db),
-                user: str = Depends(current_user)):
+def save_values(body: ValuesBulkIn, company: Company = Depends(company_role("data_entry")),
+                db: Session = Depends(get_db), user: User = Depends(require_user)):
     """Create or update many values at once (saved as draft)."""
-    saved = upsert_values(db, company, body.fy, body.values, user)
+    saved = upsert_values(db, company, body.fy, body.values, user.email)
     db.commit()
     return saved
 
@@ -86,11 +88,14 @@ def list_values(fy: str | None = None, status: str | None = None, company: Compa
 
 
 @router.post("/companies/{company_id}/values/{action}", response_model=list[ValueOut])
-def change_status(action: str, body: StatusChange, company: Company = Depends(get_company),
-                  db: Session = Depends(get_db), user: str = Depends(current_user)):
-    """action = submit | approve | reject"""
+def change_status(action: str, body: StatusChange, company: Company = Depends(company_role("data_entry")),
+                  db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """action = submit | approve | reject. Approving and rejecting need the approver role."""
     if action not in TRANSITIONS:
         raise HTTPException(404, "Action must be submit, approve or reject")
+    company_role(ACTION_ROLE[action])(company.id, db, user)
+    if not body.value_ids:
+        raise HTTPException(422, "Choose at least one value")
     allowed_from, new_status = TRANSITIONS[action]
     rows = db.scalars(select(MetricValue).where(MetricValue.id.in_(body.value_ids),
                                                 MetricValue.company_id == company.id)).all()
@@ -99,12 +104,12 @@ def change_status(action: str, body: StatusChange, company: Company = Depends(ge
     for r in rows:
         if r.status not in allowed_from:
             raise HTTPException(409, f"Value {r.id} is '{r.status}' and cannot be {action}ed")
-        if action == "approve" and r.updated_by == user and user != "anonymous":
+        if action == "approve" and r.updated_by == user.email:
             raise HTTPException(403, f"Value {r.id}: the person who entered data cannot approve it (four-eyes rule)")
     for r in rows:
         before = r.status
         r.status = new_status
-        audit.log(db, user, action, "metric_value", r.id, company.id, before={"status": before},
+        audit.log(db, user.email, action, "metric_value", r.id, company.id, before={"status": before},
                   after={"status": new_status, "comment": body.comment})
     db.commit()
     return rows

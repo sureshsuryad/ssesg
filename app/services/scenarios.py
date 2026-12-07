@@ -8,7 +8,6 @@ What-if levers (idea from Microsoft what-if analysis and Watershed reduction mod
 from app.reference import emission_factors, scenarios as scenario_data
 from app.services import emissions
 
-BASE_YEAR = 2025
 HAZARD_MULTIPLIER = {"flood": 0.25, "heat": 0.15, "water_stress": 0.2, "cyclone": 0.25}
 
 
@@ -37,8 +36,27 @@ def apply_levers(values: dict[str, float], levers: dict | None) -> dict[str, flo
     return v
 
 
+def fy_end_year(fy: str) -> int:
+    """FY2025-26 ends in March 2026, so its data describes the year 2026."""
+    return int(fy[2:6]) + 1
+
+
+def hazard_factor(site_hazards: list[list[str]] | None) -> float:
+    """Physical-risk multiplier for the company: the AVERAGE uplift across its sites.
+
+    Averaging (not summing) means adding a low-risk site lowers the multiplier and adding
+    sites never inflates it on its own. Without site data the multiplier is 1.
+    """
+    sites = site_hazards or []
+    if not sites:
+        return 1.0
+    uplifts = [sum(HAZARD_MULTIPLIER.get(h, 0) for h in set(hazards)) for hazards in sites]
+    return 1 + sum(uplifts) / len(uplifts)
+
+
 def run(values: dict[str, float], annual_reduction_pct: float = 0.0, levers: dict | None = None,
-        site_hazards: list[list[str]] | None = None) -> dict:
+        site_hazards: list[list[str]] | None = None, fy: str = "FY2024-25") -> dict:
+    """Project emissions and climate costs. `fy` is the year of the data; reductions compound from its end."""
     data = scenario_data()
     fx = data["usd_to_inr"]
     factors = emission_factors()
@@ -49,17 +67,15 @@ def run(values: dict[str, float], annual_reduction_pct: float = 0.0, levers: dic
     revenue = values.get("F_REVENUE_INR") or 0
     ebitda = values.get("F_EBITDA_INR") or 0
 
-    hazard_uplift = 0.0
-    for hazards in site_hazards or []:
-        hazard_uplift += sum(HAZARD_MULTIPLIER.get(h, 0) for h in hazards)
-    hazard_factor = 1 + hazard_uplift
+    base_year = fy_end_year(fy)
+    physical_factor = hazard_factor(site_hazards)
 
     results = {}
     for key, sc in data["scenarios"].items():
         rows = []
         for year in data["years"]:
             y = str(year)
-            years_out = year - BASE_YEAR
+            years_out = max(year - base_year, 0)
             decay = (1 - annual_reduction_pct / 100) ** years_out
             # Scope 1 follows the company's own reduction path; Scope 2 also falls as the grid decarbonises.
             grid_change = 1 + sc["grid_factor_change_pct"][y] / 100
@@ -69,7 +85,7 @@ def run(values: dict[str, float], annual_reduction_pct: float = 0.0, levers: dic
             total = s1 + s2
             price_inr = sc["carbon_price_usd"][y] * fx
             carbon_cost = total * price_inr
-            physical = revenue * sc["physical_risk_cost_pct_revenue"][y] / 100 * hazard_factor
+            physical = revenue * sc["physical_risk_cost_pct_revenue"][y] / 100 * physical_factor
             bau_total = base["scope1_tco2e"] + base["scope2_market_tco2e"] * grid_change
             rows.append({
                 "year": year,
@@ -89,6 +105,8 @@ def run(values: dict[str, float], annual_reduction_pct: float = 0.0, levers: dic
         "after_levers_tco2e": after_levers["total_tco2e"],
         "levers": levers or {},
         "annual_reduction_pct": annual_reduction_pct,
+        "base_year": base_year,
+        "physical_risk_multiplier": round(physical_factor, 3),
         "scenarios": results,
         "headline": (f"Highest near-term exposure: {worst[1]['label']} - about INR "
                      f"{worst[1]['rows'][0]['total_climate_cost_inr'] / 1e7:,.2f} crore a year by 2030."),

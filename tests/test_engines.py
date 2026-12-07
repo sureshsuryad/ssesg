@@ -70,3 +70,51 @@ def test_levers_reduce_emissions():
 def test_pathway_hits_target():
     path = scenarios.net_zero_pathway(1000, 2025, 2030, 42)
     assert path[0]["target_tco2e"] == 1000 and path[-1]["target_tco2e"] == 580
+
+
+def test_scenarios_start_from_the_data_year():
+    from scripts.seed_demo import FY25
+    a = scenarios.run(FY25, 10, fy="FY2025-26")
+    b = scenarios.run(FY25, 10, fy="FY2027-28")
+    assert a["base_year"] == 2026 and b["base_year"] == 2028
+    # Later data has fewer years of reduction until 2030, so higher 2030 emissions
+    assert (b["scenarios"]["net_zero_2050"]["rows"][0]["emissions_tco2e"]
+            > a["scenarios"]["net_zero_2050"]["rows"][0]["emissions_tco2e"])
+    # 2030 is 4 years after 2026: 7,299.7 x 0.9^4 before grid changes on Scope 2
+    s1 = 829.4 * 0.9 ** 4
+    s2 = 8_900_000 * 0.727 / 1000 * 0.7 * 0.9 ** 4  # net zero: grid factor -30% by 2030
+    assert a["scenarios"]["net_zero_2050"]["rows"][0]["emissions_tco2e"] == pytest.approx(s1 + s2, abs=0.2)
+
+
+def test_physical_risk_is_averaged_across_sites():
+    assert scenarios.hazard_factor([]) == 1.0
+    assert scenarios.hazard_factor([["flood"]]) == pytest.approx(1.25)
+    # Adding a safe site lowers the company multiplier instead of raising it
+    assert scenarios.hazard_factor([["flood"], []]) == pytest.approx(1.125)
+    # Ten identical sites carry the same risk as one
+    assert scenarios.hazard_factor([["flood", "heat"]] * 10) == pytest.approx(1.4)
+
+
+def test_gap_points_are_exact():
+    """Closing a gap must raise the score by exactly the points the gap list promised."""
+    from app.reference import benchmarks
+    from scripts.seed_demo import FY25
+    partial = {k: v for k, v in FY25.items() if k != "S_TRAINING_HRS_PER_EMP"}
+    base = scoring.score(partial, "manufacturing")
+    gap = next(g for g in base["gaps"] if g["kpi"] == "training_hours")
+    assert gap["missing_data"] is True
+
+    spec = benchmarks()["kpis"]["training_hours"]["best"]
+    best = spec.get("manufacturing", spec["default"]) if isinstance(spec, dict) else spec
+    improved = scoring.score(dict(partial, S_TRAINING_HRS_PER_EMP=best), "manufacturing")
+    assert gap["potential_points"] == pytest.approx(improved["overall"] - base["overall"], abs=0.11)
+
+    # A KPI that already has data: renewable share to its best value
+    re_gap = next(g for g in base["gaps"] if g["kpi"] == "renewable_share_pct")
+    total = partial["E_ELEC_GRID_KWH"] + partial["E_ELEC_RE_KWH"]
+    spec = benchmarks()["kpis"]["renewable_share_pct"]["best"]
+    best_re = (spec.get("manufacturing", spec["default"]) if isinstance(spec, dict) else spec) / 100
+    greener = dict(partial, E_ELEC_RE_KWH=total * best_re, E_ELEC_GRID_KWH=total * (1 - best_re))
+    after = scoring.score(greener, "manufacturing")
+    # Greener power also improves GHG intensity, so the real gain is at least the promised one
+    assert after["overall"] - base["overall"] >= re_gap["potential_points"] - 0.11

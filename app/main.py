@@ -1,6 +1,7 @@
 """ESG Compass API. Run:  uvicorn app.main:app --reload   then open http://localhost:8000/docs"""
 from contextlib import asynccontextmanager
 
+import logging
 import re
 
 from fastapi import Depends, FastAPI, Request
@@ -10,10 +11,13 @@ from sqlalchemy import select
 
 from app import config
 from app.database import Base, SessionLocal, engine
-from app.models import Company
+from app.models import Company, User
 from app.deps import require_api_key
-from app.routers import ai, analytics, audit_routes, companies, data, reports, scenarios, suppliers
+from app.routers import ai, analytics, audit_routes, auth, companies, data, reports, scenarios, suppliers
 from app.services.ai import ai_enabled
+from app.services.auth import hash_password
+
+log = logging.getLogger("esg_compass")
 
 
 def seed_if_empty() -> bool:
@@ -28,10 +32,28 @@ def seed_if_empty() -> bool:
     return True
 
 
+def ensure_admin() -> bool:
+    """Create the platform admin from ADMIN_EMAIL / ADMIN_PASSWORD, or reset their password."""
+    if not (config.ADMIN_EMAIL and config.ADMIN_PASSWORD):
+        return False
+    with SessionLocal() as db:
+        user = db.scalars(select(User).where(User.email == config.ADMIN_EMAIL)).first()
+        if user is None:
+            user = User(email=config.ADMIN_EMAIL, name="Platform admin", password_hash="")
+            db.add(user)
+        user.is_admin = True
+        user.password_hash = hash_password(config.ADMIN_PASSWORD)
+        db.commit()
+    return True
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
     seed_if_empty()
+    ensure_admin()
+    if config.JWT_SECRET_IS_RANDOM:
+        log.warning("JWT_SECRET is not set: everyone is signed out whenever the server restarts.")
     yield
 
 
@@ -44,6 +66,7 @@ app = FastAPI(
 )
 # POST endpoints that only calculate or read, and never save anything.
 READ_ONLY_SAFE_POSTS = [
+    re.compile(r"^/auth/login$"),
     re.compile(r"^/companies/\d+/scenarios$"),
     re.compile(r"^/companies/\d+/ai/(copilot|draft|check-claim)$"),
     re.compile(r"^/companies/\d+/documents/\d+/extract$"),
@@ -64,7 +87,7 @@ async def read_only_guard(request: Request, call_next):
 app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 secured = [Depends(require_api_key)]
-for r in (companies.router, data.router, analytics.router, scenarios.router, reports.router, ai.router,
+for r in (auth.router, companies.router, data.router, analytics.router, scenarios.router, reports.router, ai.router,
           suppliers.router, audit_routes.router):
     app.include_router(r, dependencies=secured)
 app.include_router(suppliers.portal)
@@ -80,4 +103,6 @@ def root():
 
 @app.get("/health", tags=["0. System"])
 def health():
-    return {"status": "ok", "ai_mode": "claude" if ai_enabled() else "offline", "read_only": config.READ_ONLY}
+    return {"status": "ok", "ai_mode": "claude" if ai_enabled() else "offline", "read_only": config.READ_ONLY,
+            "signup_open": config.ALLOW_SIGNUP, "database": engine.dialect.name,
+            "api_key_required": bool(config.API_KEY) and not config.READ_ONLY}

@@ -3,8 +3,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import current_user, get_company
-from app.models import Company, Site, Target
+from app.deps import company_role, get_company, require_user
+from app.models import Company, Site, Target, User
 from app.schemas import ScenarioIn, TargetIn
 from app.services import aggregate, audit, emissions, scenarios
 
@@ -21,18 +21,32 @@ def run_scenarios(body: ScenarioIn, company: Company = Depends(get_company), db:
     if not values:
         raise HTTPException(404, f"No data for {body.fy}")
     levers = body.levers.model_dump(exclude_none=True) if body.levers else None
-    return scenarios.run(values, body.annual_reduction_pct, levers, _hazards(db, company.id))
+    return scenarios.run(values, body.annual_reduction_pct, levers, _hazards(db, company.id), fy=body.fy)
 
 
 @router.post("/targets", status_code=201)
-def add_target(body: TargetIn, company: Company = Depends(get_company), db: Session = Depends(get_db),
-               user: str = Depends(current_user)):
+def add_target(body: TargetIn, company: Company = Depends(company_role("admin")), db: Session = Depends(get_db),
+               user: User = Depends(require_user)):
+    if body.target_year <= scenarios.fy_end_year(body.base_fy):
+        raise HTTPException(422, f"The target year must be after the base year ({body.base_fy})")
     t = Target(company_id=company.id, **body.model_dump())
     db.add(t)
     db.flush()
-    audit.log(db, user, "create", "target", t.id, company.id, after=body.model_dump())
+    audit.log(db, user.email, "create", "target", t.id, company.id, after=body.model_dump())
     db.commit()
     return {"id": t.id, **body.model_dump()}
+
+
+@router.delete("/targets/{target_id}", status_code=204)
+def delete_target(target_id: int, company: Company = Depends(company_role("admin")), db: Session = Depends(get_db),
+                  user: User = Depends(require_user)):
+    t = db.get(Target, target_id)
+    if t is None or t.company_id != company.id:
+        raise HTTPException(404, "Target not found")
+    before = {"name": t.name, "base_fy": t.base_fy, "target_year": t.target_year, "reduction_pct": t.reduction_pct}
+    db.delete(t)
+    audit.log(db, user.email, "delete", "target", target_id, company.id, before=before)
+    db.commit()
 
 
 @router.get("/targets")
@@ -41,7 +55,7 @@ def list_targets(company: Company = Depends(get_company), db: Session = Depends(
     out = []
     for t in db.scalars(select(Target).where(Target.company_id == company.id)).all():
         base = emissions.calculate(aggregate.company_values(db, company.id, t.base_fy))["total_tco2e"]
-        base_year = int(t.base_fy[2:6]) + 1
+        base_year = scenarios.fy_end_year(t.base_fy)
         actuals = []
         for fy in aggregate.available_years(db, company.id):
             total = emissions.calculate(aggregate.company_values(db, company.id, fy))["total_tco2e"]
