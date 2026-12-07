@@ -9,3 +9,5 @@ venv/
 # frontend
 web/node_modules/
 web/.next/
+e2e_test.db
+screenshots/

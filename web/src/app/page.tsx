@@ -1,14 +1,49 @@
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { api } from "@/lib/api";
+
+async function CompanyList() {
+  const companies = await api.companies();
+  if (companies.length === 0) {
+    return (
+      <p className="rounded-lg border border-dashed border-gray-300 p-6 text-gray-600">
+        No companies yet. Load the demo company with{" "}
+        <code className="rounded bg-gray-100 px-1">python -m scripts.seed_demo</code>.
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2">
+      {companies.map((c) => (
+        <li key={c.id}>
+          <Link
+            href={`/companies/${c.id}`}
+            className="block rounded-lg border border-gray-200 bg-white p-5 hover:border-emerald-600"
+          >
+            <p className="font-medium text-gray-900">{c.name}</p>
+            <p className="mt-1 text-sm capitalize text-gray-600">
+              {c.sector}
+              {c.state && ` · ${c.state}`}
+              {c.listed && " · Listed"}
+            </p>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-      <h1 className="text-3xl font-semibold text-emerald-700">ESG Compass</h1>
-      <p className="mt-3 text-gray-700">
-        Enter company data once and get an ESG score, BRSR / GRI / TCFD
-        reports and a climate scenario analysis.
+    <>
+      <h1 className="text-2xl font-semibold text-gray-900">Companies</h1>
+      <p className="mt-1 mb-6 text-gray-600">
+        Choose a company to see its ESG score, emissions and gaps.
       </p>
-      <p className="mt-8 text-sm text-gray-500">
-        Frontend setup complete. Pages connect to the ESG Compass API next.
-      </p>
-    </main>
+      <Suspense fallback={<p className="text-gray-500">Loading companies…</p>}>
+        <CompanyList />
+      </Suspense>
+    </>
   );
 }

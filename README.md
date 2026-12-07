@@ -35,6 +35,21 @@ uvicorn app.main:app --reload
 4. Open **http://localhost:8000/docs**. Every endpoint is listed there; click **Try it out** to run it.
    Start with `GET /companies/1/dashboard` and `fy = FY2025-26`.
 
+## Run the web dashboard (Next.js)
+
+With the API running on port 8000, open a second terminal:
+
+```
+cd web
+npm install
+cp .env.example .env.local      # Windows: copy .env.example .env.local
+npm run dev
+```
+
+Open **http://localhost:3000** and choose the demo company. Checks: `npm run lint`, `npm run typecheck`,
+`npm test`, `npm run build`. `npm run test:e2e` starts its own API with a fresh demo database (ports 8001
+and 3100), so it never touches your data.
+
 ## Turn on the Claude AI agents (optional)
 
 Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` (from console.anthropic.com).

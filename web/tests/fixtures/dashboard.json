@@ -1,0 +1,84 @@
+{
+ "company": "Deccan Auto Components Ltd (demo)",
+ "fy": "FY2025-26",
+ "years_available": [
+  "FY2024-25",
+  "FY2025-26"
+ ],
+ "score": {
+  "overall": 66.6,
+  "band": "Strong",
+  "pillars": {
+   "E": 62.4,
+   "S": 57.1,
+   "G": 85.4
+  },
+  "kpi_coverage_pct": 100.0,
+  "top_gaps": [
+   {
+    "kpi": "renewable_share_pct",
+    "label": "Renewable share of electricity (%)",
+    "pillar": "E",
+    "potential_points": 8.1,
+    "missing_data": false,
+    "action": "Sign a green energy open-access PPA or install rooftop solar."
+   },
+   {
+    "kpi": "water_recycling_pct",
+    "label": "Water recycled (% of withdrawal)",
+    "pillar": "E",
+    "potential_points": 5.8,
+    "missing_data": false,
+    "action": "Add effluent treatment and reuse; target zero liquid discharge."
+   },
+   {
+    "kpi": "women_workforce_pct",
+    "label": "Women in workforce (%)",
+    "pillar": "S",
+    "potential_points": 4.5,
+    "missing_data": false,
+    "action": "Set gender hiring targets and fix retention (creche, safe transport, flexible shifts)."
+   },
+   {
+    "kpi": "women_mgmt_pct",
+    "label": "Women in management (%)",
+    "pillar": "S",
+    "potential_points": 3.1,
+    "missing_data": false,
+    "action": "Run a leadership pipeline programme for women managers."
+   },
+   {
+    "kpi": "training_hours",
+    "label": "Training hours per employee",
+    "pillar": "S",
+    "potential_points": 2.5,
+    "missing_data": false,
+    "action": "Plan structured skill and ESG awareness training for all employees."
+   }
+  ]
+ },
+ "emissions": {
+  "scope1_tco2e": 829.4,
+  "scope2_location_tco2e": 8360.5,
+  "scope2_market_tco2e": 6470.3,
+  "total_tco2e": 7299.7,
+  "intensity_t_per_inr_crore": 15.368,
+  "intensity_t_per_employee": 5.572,
+  "renewable_share_pct": 22.6,
+  "method": "GHG Protocol; total uses market-based Scope 2",
+  "scope2_market_note": "Market-based Scope 2 counts renewable electricity at zero only when it is backed by valid instruments (RECs, green tariff or PPA). Remaining grid electricity uses the CEA grid-average factor because India has no published residual-mix factor (GHG Protocol Scope 2 Guidance)."
+ },
+ "emissions_yoy_pct": -9.7,
+ "quality": {
+  "completeness_pct": 100.0,
+  "errors": 0,
+  "warnings": 2,
+  "ready_to_report": true
+ },
+ "framework_coverage": {
+  "BRSR": 89.7,
+  "BRSR_CORE": 87.0,
+  "GRI": 90.0,
+  "TCFD_IFRS_S2": 80.0
+ }
+}

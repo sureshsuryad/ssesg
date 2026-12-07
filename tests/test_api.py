@@ -58,6 +58,12 @@ def test_full_flow(client):
     assert client.get("/audit/verify").json()["valid"] is True
 
 
+def test_years_lists_financial_years(client, demo):
+    assert client.get(f"/companies/{demo}/years").json() == ["FY2024-25", "FY2025-26"]
+    empty = client.post("/companies", json={"name": "Empty Co"}).json()["id"]
+    assert client.get(f"/companies/{empty}/years").json() == []
+
+
 def test_validation_errors(client):
     cid = client.post("/companies", json={"name": "Val Co"}).json()["id"]
     bad_metric = client.put(f"/companies/{cid}/values", json={"fy": FY, "values": [{"metric_code": "NOPE", "value": 1}]})

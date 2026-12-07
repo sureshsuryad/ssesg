@@ -27,6 +27,12 @@ def dashboard(fy: str, approved_only: bool = False, company: Company = Depends(g
     }
 
 
+@router.get("/years")
+def list_years(company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    """Financial years that have any data, oldest first."""
+    return aggregate.available_years(db, company.id)
+
+
 @router.get("/emissions")
 def get_emissions(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
                   db: Session = Depends(get_db)):
