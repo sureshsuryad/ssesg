@@ -19,6 +19,15 @@ describe("baseUrl (API_URL check)", () => {
     expect(baseUrl("")).toBe("http://localhost:8000");
   });
 
+  it("refuses to fall back to localhost on Vercel", () => {
+    vi.stubEnv("VERCEL", "1");
+    try {
+      expect(() => baseUrl("")).toThrow(/API_URL is not set/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("explains a value that is not a web address", () => {
     expect(() => baseUrl("esg-compass-api.onrender.com")).toThrow(ApiError);
     expect(() => baseUrl("2a1VjGoEbfNyg")).toThrow(/not a valid web address/);

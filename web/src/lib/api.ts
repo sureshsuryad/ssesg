@@ -18,7 +18,13 @@ export class ApiError extends Error {}
 
 /** The API address from API_URL, checked so a typo gives a clear error. */
 export function baseUrl(raw: string | undefined = process.env.API_URL): string {
-  const value = (raw ?? "").trim() || "http://localhost:8000";
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed && process.env.VERCEL) {
+    throw new ApiError(
+      "API_URL is not set for this deployment. Add it in Vercel (Settings > Environment Variables), then redeploy.",
+    );
+  }
+  const value = trimmed || "http://localhost:8000";
   let url: URL;
   try {
     url = new URL(value);
