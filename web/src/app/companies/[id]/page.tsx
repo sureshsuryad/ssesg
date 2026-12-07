@@ -10,7 +10,8 @@ import { QualitySummary } from "@/components/QualitySummary";
 import { ScoreCard } from "@/components/ScoreCard";
 import { StatTile } from "@/components/StatTile";
 import { YearTabs } from "@/components/YearTabs";
-import { NotFoundError, api } from "@/lib/api";
+import { ApiProblem } from "@/components/ApiProblem";
+import { ApiError, NotFoundError, api } from "@/lib/api";
 import {
   PILLAR_NAMES,
   describeChange,
@@ -19,7 +20,7 @@ import {
   frameworkLabel,
   percentChange,
 } from "@/lib/format";
-import { fySchema } from "@/lib/schemas";
+import { type Dashboard, type Emissions, fySchema } from "@/lib/schemas";
 
 function pickYear(requested: string | string[] | undefined, years: string[]): string {
   const parsed = fySchema.safeParse(requested);
@@ -40,6 +41,7 @@ async function Dashboard({
     [company, years] = await Promise.all([api.company(id), api.years(id)]);
   } catch (e) {
     if (e instanceof NotFoundError) notFound();
+    if (e instanceof ApiError) return <ApiProblem message={e.message} />;
     throw e;
   }
 
@@ -56,10 +58,17 @@ async function Dashboard({
   }
 
   const fy = pickYear((await searchParams).fy, years);
-  const [dash, ...yearly] = await Promise.all([
-    api.dashboard(id, fy),
-    ...years.map((y) => api.emissions(id, y)),
-  ]);
+  let dash: Dashboard;
+  let yearly: Emissions[];
+  try {
+    [dash, yearly] = await Promise.all([
+      api.dashboard(id, fy),
+      Promise.all(years.map((y) => api.emissions(id, y))),
+    ]);
+  } catch (e) {
+    if (e instanceof ApiError) return <ApiProblem message={e.message} />;
+    throw e;
+  }
 
   const byYear = new Map(years.map((y, i) => [y, yearly[i]]));
   const current = byYear.get(fy)!;

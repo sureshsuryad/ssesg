@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { api } from "@/lib/api";
+import { ApiProblem } from "@/components/ApiProblem";
+import { ApiError, api } from "@/lib/api";
 
 async function CompanyList() {
-  const companies = await api.companies();
+  let companies;
+  try {
+    companies = await api.companies();
+  } catch (e) {
+    if (e instanceof ApiError) return <ApiProblem message={e.message} />;
+    throw e;
+  }
   if (companies.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-gray-300 p-6 text-gray-600">
