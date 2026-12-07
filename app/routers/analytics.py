@@ -1,0 +1,49 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import get_company
+from app.models import Company
+from app.services import aggregate, context
+
+router = APIRouter(prefix="/companies/{company_id}", tags=["3. Analytics: emissions, score, quality, frameworks"])
+
+
+@router.get("/dashboard")
+def dashboard(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
+              db: Session = Depends(get_db)):
+    """Everything the dashboard needs in one call."""
+    ctx = context.build(db, company, fy, approved_only)
+    em, prev = ctx["emissions"], ctx["previous_emissions"]
+    yoy = None
+    if prev and prev["total_tco2e"]:
+        yoy = round((em["total_tco2e"] - prev["total_tco2e"]) / prev["total_tco2e"] * 100, 1)
+    return {
+        "company": ctx["company"], "fy": fy, "years_available": aggregate.available_years(db, company.id),
+        "score": {k: ctx["score"][k] for k in ("overall", "band", "pillars", "kpi_coverage_pct", "top_gaps")},
+        "emissions": {k: v for k, v in em.items() if k != "lines"}, "emissions_yoy_pct": yoy,
+        "quality": {k: ctx["quality"][k] for k in ("completeness_pct", "errors", "warnings", "ready_to_report")},
+        "framework_coverage": {k: v["coverage_pct"] for k, v in ctx["frameworks"].items()},
+    }
+
+
+@router.get("/emissions")
+def get_emissions(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
+                  db: Session = Depends(get_db)):
+    return context.build(db, company, fy, approved_only)["emissions"]
+
+
+@router.get("/score")
+def get_score(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
+              db: Session = Depends(get_db)):
+    return context.build(db, company, fy, approved_only)["score"]
+
+
+@router.get("/quality")
+def get_quality(fy: str, company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    return context.build(db, company, fy)["quality"]
+
+
+@router.get("/frameworks")
+def get_frameworks(fy: str, company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    return context.build(db, company, fy)["frameworks"]

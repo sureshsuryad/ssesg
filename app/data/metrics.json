@@ -1,0 +1,38 @@
+{
+  "_note": "Metric catalogue. Each raw metric is entered once and mapped to BRSR, BRSR Core, GRI and TCFD / IFRS S2. Verify every reference against the latest SEBI BRSR format and GRI Standards before client use.",
+  "metrics": [
+    {"code": "F_REVENUE_INR", "label": "Revenue from operations", "unit": "INR", "pillar": "F", "required": true, "brsr": "Section A - Financials", "brsr_core": null, "gri": "201-1", "tcfd": "Metrics & Targets (intensity denominator)"},
+    {"code": "F_EBITDA_INR", "label": "EBITDA", "unit": "INR", "pillar": "F", "required": true, "brsr": null, "brsr_core": null, "gri": "201-1", "tcfd": "Strategy (financial impact)"},
+
+    {"code": "E_ELEC_GRID_KWH", "label": "Grid electricity purchased", "unit": "kWh", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_ELEC_RE_KWH", "label": "Renewable electricity (purchased or on-site)", "unit": "kWh", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Energy from renewable sources", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_DIESEL_L", "label": "Diesel consumed", "unit": "litre", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_PETROL_L", "label": "Petrol consumed", "unit": "litre", "pillar": "E", "required": false, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_LPG_KG", "label": "LPG consumed", "unit": "kg", "pillar": "E", "required": false, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_NG_M3", "label": "Natural gas consumed", "unit": "m3", "pillar": "E", "required": false, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_COAL_T", "label": "Coal consumed", "unit": "tonne", "pillar": "E", "required": false, "brsr": "Section C, P6 Essential - Energy consumption", "brsr_core": "Energy footprint", "gri": "302-1", "tcfd": "Metrics & Targets"},
+    {"code": "E_WATER_WITHDRAWAL_KL", "label": "Total water withdrawal", "unit": "kL", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Water withdrawal and consumption", "brsr_core": "Water footprint", "gri": "303-3", "tcfd": "Strategy (physical risk exposure)"},
+    {"code": "E_WATER_RECYCLED_KL", "label": "Water recycled or reused", "unit": "kL", "pillar": "E", "required": false, "brsr": "Section C, P6 Essential - Water", "brsr_core": "Water footprint", "gri": "303-3", "tcfd": null},
+    {"code": "E_WASTE_GEN_T", "label": "Total waste generated", "unit": "tonne", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Waste management", "brsr_core": "Embracing circularity", "gri": "306-3", "tcfd": null},
+    {"code": "E_WASTE_RECYCLED_T", "label": "Waste recycled, reused or recovered", "unit": "tonne", "pillar": "E", "required": true, "brsr": "Section C, P6 Essential - Waste management", "brsr_core": "Embracing circularity", "gri": "306-4", "tcfd": null},
+
+    {"code": "S_EMP_TOTAL", "label": "Total employees and workers", "unit": "count", "pillar": "S", "required": true, "brsr": "Section A - Employees", "brsr_core": "Enhancing employee wellbeing and safety", "gri": "2-7", "tcfd": null},
+    {"code": "S_EMP_FEMALE", "label": "Female employees and workers", "unit": "count", "pillar": "S", "required": true, "brsr": "Section A - Employees (gender)", "brsr_core": "Enabling gender diversity in business", "gri": "405-1", "tcfd": null},
+    {"code": "S_WOMEN_MGMT_PCT", "label": "Women in management", "unit": "%", "pillar": "S", "required": false, "brsr": "Section A - KMP and BoD gender", "brsr_core": "Enabling gender diversity in business", "gri": "405-1", "tcfd": null},
+    {"code": "S_LTIFR", "label": "Lost time injury frequency rate (per million hours)", "unit": "rate", "pillar": "S", "required": true, "brsr": "Section C, P3 Essential - Safety incidents", "brsr_core": "Enhancing employee wellbeing and safety", "gri": "403-9", "tcfd": null},
+    {"code": "S_FATALITIES", "label": "Work-related fatalities", "unit": "count", "pillar": "S", "required": true, "brsr": "Section C, P3 Essential - Safety incidents", "brsr_core": "Enhancing employee wellbeing and safety", "gri": "403-9", "tcfd": null},
+    {"code": "S_TRAINING_HRS_PER_EMP", "label": "Average training hours per employee", "unit": "hours", "pillar": "S", "required": false, "brsr": "Section C, P3 Essential - Training", "brsr_core": null, "gri": "404-1", "tcfd": null},
+    {"code": "S_WAGE_RATIO_FM", "label": "Median wage ratio, female to male", "unit": "ratio", "pillar": "S", "required": false, "brsr": "Section C, P5 Essential - Wages", "brsr_core": "Enabling gender diversity in business", "gri": "405-2", "tcfd": null},
+    {"code": "S_WORKPLACE_COMPLAINTS", "label": "Workplace complaints (harassment, discrimination)", "unit": "count", "pillar": "S", "required": false, "brsr": "Section C, P5 Essential - Complaints", "brsr_core": "Enabling gender diversity in business", "gri": "406-1", "tcfd": null},
+    {"code": "S_CSR_SPEND_INR", "label": "CSR spend", "unit": "INR", "pillar": "S", "required": false, "brsr": "Section A - CSR details", "brsr_core": "Enabling inclusive development", "gri": "203-1", "tcfd": null},
+
+    {"code": "G_BOARD_SIZE", "label": "Board size", "unit": "count", "pillar": "G", "required": true, "brsr": "Section B - Governance, leadership and oversight", "brsr_core": null, "gri": "2-9", "tcfd": "Governance"},
+    {"code": "G_INDEP_DIRECTORS", "label": "Independent directors", "unit": "count", "pillar": "G", "required": true, "brsr": "Section B - Governance, leadership and oversight", "brsr_core": null, "gri": "2-9", "tcfd": "Governance"},
+    {"code": "G_WOMEN_DIRECTORS", "label": "Women directors", "unit": "count", "pillar": "G", "required": true, "brsr": "Section A - BoD gender", "brsr_core": "Enabling gender diversity in business", "gri": "405-1", "tcfd": "Governance"},
+    {"code": "G_ESG_COMMITTEE", "label": "Board-level ESG / sustainability committee (1 = yes)", "unit": "bool", "pillar": "G", "required": true, "brsr": "Section B - Committee responsible for BRSR", "brsr_core": null, "gri": "2-14", "tcfd": "Governance"},
+    {"code": "G_ETHICS_POLICY", "label": "Anti-corruption / ethics policy in place (1 = yes)", "unit": "bool", "pillar": "G", "required": true, "brsr": "Section C, P1 Essential - Anti-corruption policy", "brsr_core": "Openness of business", "gri": "205-2", "tcfd": null},
+    {"code": "G_CLIMATE_TARGET", "label": "Approved climate target (1 = yes)", "unit": "bool", "pillar": "G", "required": false, "brsr": "Section B - Specific commitments and targets", "brsr_core": null, "gri": "305-5", "tcfd": "Metrics & Targets"},
+    {"code": "G_ETHICS_COMPLAINTS", "label": "Ethics / conflict-of-interest complaints", "unit": "count", "pillar": "G", "required": false, "brsr": "Section C, P1 Essential - Disciplinary actions", "brsr_core": "Openness of business", "gri": "205-3", "tcfd": null},
+    {"code": "G_DATA_BREACHES", "label": "Data breaches involving customer data", "unit": "count", "pillar": "G", "required": true, "brsr": "Section C, P9 Essential - Data privacy", "brsr_core": "Fairness in engaging with customers and suppliers", "gri": "418-1", "tcfd": null}
+  ]
+}

@@ -1,0 +1,117 @@
+"""Database tables.
+
+Design ideas borrowed from the market leaders:
+- One reusable dataset (IBM Envizi): every number is a MetricValue, reused by score, reports and scenarios.
+- Sites and roll-ups (Envizi): values can be entered per site and roll up to the company.
+- Approval workflow (Sweep): draft -> submitted -> approved / rejected.
+- Evidence and lineage (Sweep, Sprih): each value can point to its source document.
+- Immutable, hash-chained audit log (Sweep): every change is logged and tamper-evident.
+- Supplier module (Watershed, Sprih): value-chain data for BRSR Core.
+"""
+from datetime import datetime, timezone
+
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Company(Base):
+    __tablename__ = "companies"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    cin: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    sector: Mapped[str] = mapped_column(String(50), default="manufacturing")
+    state: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    listed: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    sites: Mapped[list["Site"]] = relationship(back_populates="company", cascade="all, delete-orphan")
+    values: Mapped[list["MetricValue"]] = relationship(back_populates="company", cascade="all, delete-orphan")
+
+
+class Site(Base):
+    __tablename__ = "sites"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    name: Mapped[str] = mapped_column(String(200))
+    city: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    state: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    # Simple physical-risk tags for scenario analysis: flood, heat, water_stress, cyclone
+    hazards: Mapped[list] = mapped_column(JSON, default=list)
+    company: Mapped[Company] = relationship(back_populates="sites")
+
+
+class Document(Base):
+    """Evidence file or pasted text (bill, invoice, HR register) that backs a number."""
+    __tablename__ = "documents"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    filename: Mapped[str] = mapped_column(String(255))
+    doc_type: Mapped[str] = mapped_column(String(50), default="other")
+    text: Mapped[str] = mapped_column(Text, default="")
+    uploaded_by: Mapped[str] = mapped_column(String(200), default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MetricValue(Base):
+    __tablename__ = "metric_values"
+    __table_args__ = (UniqueConstraint("company_id", "site_id", "fy", "metric_code", name="uq_value"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
+    fy: Mapped[str] = mapped_column(String(10))  # e.g. FY2025-26
+    metric_code: Mapped[str] = mapped_column(String(60))
+    value: Mapped[float] = mapped_column(Float)
+    unit: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|submitted|approved|rejected
+    source_document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"), nullable=True)
+    entry_method: Mapped[str] = mapped_column(String(20), default="manual")  # manual|ai_extracted|import|supplier
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    company: Mapped[Company] = relationship(back_populates="values")
+
+
+class Supplier(Base):
+    __tablename__ = "suppliers"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(100), default="goods")
+    annual_spend_inr: Mapped[float] = mapped_column(Float, default=0.0)
+    is_msme: Mapped[bool] = mapped_column(default=False)
+    # Answers to the supplier questionnaire, e.g. {"scope1_t": 120, "scope2_t": 300, "has_ethics_policy": 1}
+    responses: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="invited")  # invited|responded
+    access_token: Mapped[str] = mapped_column(String(64))
+
+
+class Target(Base):
+    __tablename__ = "targets"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    name: Mapped[str] = mapped_column(String(200))
+    base_fy: Mapped[str] = mapped_column(String(10))
+    target_year: Mapped[int] = mapped_column(Integer)
+    reduction_pct: Mapped[float] = mapped_column(Float)  # % cut in Scope 1+2 vs base year
+
+
+class AuditLog(Base):
+    """Append-only, hash-chained log. Editing any row breaks the chain and is detected by /audit/verify."""
+    __tablename__ = "audit_log"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    actor: Mapped[str] = mapped_column(String(200))
+    action: Mapped[str] = mapped_column(String(60))
+    entity: Mapped[str] = mapped_column(String(60))
+    entity_id: Mapped[str] = mapped_column(String(60))
+    before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    after: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[str] = mapped_column(String(40))
+    prev_hash: Mapped[str] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))

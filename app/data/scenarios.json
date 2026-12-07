@@ -1,0 +1,31 @@
+{
+  "_note": "Illustrative carbon price paths shaped like NGFS scenarios. Replace with values downloaded from the NGFS Scenario Explorer (IIASA) for the current NGFS phase before client use.",
+  "usd_to_inr": 84.0,
+  "years": [2030, 2040, 2050],
+  "scenarios": {
+    "net_zero_2050": {
+      "label": "Net Zero 2050 (orderly)",
+      "type": "orderly",
+      "carbon_price_usd": {"2030": 140, "2040": 260, "2050": 400},
+      "grid_factor_change_pct": {"2030": -30, "2040": -65, "2050": -90},
+      "physical_risk_cost_pct_revenue": {"2030": 0.2, "2040": 0.3, "2050": 0.4},
+      "verify": true
+    },
+    "delayed_transition": {
+      "label": "Delayed Transition (disorderly)",
+      "type": "disorderly",
+      "carbon_price_usd": {"2030": 15, "2040": 220, "2050": 420},
+      "grid_factor_change_pct": {"2030": -10, "2040": -50, "2050": -85},
+      "physical_risk_cost_pct_revenue": {"2030": 0.3, "2040": 0.5, "2050": 0.7},
+      "verify": true
+    },
+    "current_policies": {
+      "label": "Current Policies (hot house world)",
+      "type": "hot_house",
+      "carbon_price_usd": {"2030": 5, "2040": 8, "2050": 10},
+      "grid_factor_change_pct": {"2030": -5, "2040": -15, "2050": -25},
+      "physical_risk_cost_pct_revenue": {"2030": 0.4, "2040": 1.0, "2050": 2.0},
+      "verify": true
+    }
+  }
+}

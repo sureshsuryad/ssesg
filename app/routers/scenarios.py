@@ -1,0 +1,54 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import current_user, get_company
+from app.models import Company, Site, Target
+from app.schemas import ScenarioIn, TargetIn
+from app.services import aggregate, audit, emissions, scenarios
+
+router = APIRouter(prefix="/companies/{company_id}", tags=["4. Scenarios, what-if and targets"])
+
+
+def _hazards(db: Session, company_id: int) -> list[list[str]]:
+    return [s.hazards or [] for s in db.scalars(select(Site).where(Site.company_id == company_id)).all()]
+
+
+@router.post("/scenarios")
+def run_scenarios(body: ScenarioIn, company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    values = aggregate.company_values(db, company.id, body.fy)
+    if not values:
+        raise HTTPException(404, f"No data for {body.fy}")
+    levers = body.levers.model_dump(exclude_none=True) if body.levers else None
+    return scenarios.run(values, body.annual_reduction_pct, levers, _hazards(db, company.id))
+
+
+@router.post("/targets", status_code=201)
+def add_target(body: TargetIn, company: Company = Depends(get_company), db: Session = Depends(get_db),
+               user: str = Depends(current_user)):
+    t = Target(company_id=company.id, **body.model_dump())
+    db.add(t)
+    db.flush()
+    audit.log(db, user, "create", "target", t.id, company.id, after=body.model_dump())
+    db.commit()
+    return {"id": t.id, **body.model_dump()}
+
+
+@router.get("/targets")
+def list_targets(company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    """Each target with its straight-line pathway and progress from actual data."""
+    out = []
+    for t in db.scalars(select(Target).where(Target.company_id == company.id)).all():
+        base = emissions.calculate(aggregate.company_values(db, company.id, t.base_fy))["total_tco2e"]
+        base_year = int(t.base_fy[2:6]) + 1
+        actuals = []
+        for fy in aggregate.available_years(db, company.id):
+            total = emissions.calculate(aggregate.company_values(db, company.id, fy))["total_tco2e"]
+            actuals.append({"fy": fy, "tco2e": total,
+                            "reduction_vs_base_pct": round((base - total) / base * 100, 1) if base else None})
+        out.append({"id": t.id, "name": t.name, "base_fy": t.base_fy, "base_tco2e": base, "target_year": t.target_year,
+                    "reduction_pct": t.reduction_pct,
+                    "pathway": scenarios.net_zero_pathway(base, base_year, t.target_year, t.reduction_pct),
+                    "actuals": actuals})
+    return out
