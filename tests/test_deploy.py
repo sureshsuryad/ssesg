@@ -43,3 +43,13 @@ def test_seed_if_empty_runs_once(client, monkeypatch):
     assert seed_if_empty() is True
     assert seed_if_empty() is False  # already has a company: no duplicate
     assert len(client.get("/companies").json()) == 1
+
+
+def test_read_only_demo_needs_no_key_and_still_blocks_changes(client, demo, monkeypatch):
+    monkeypatch.setattr(config, "API_KEY", "secret")
+    monkeypatch.setattr(config, "READ_ONLY", True)
+    assert client.get("/companies").status_code == 200
+    assert client.post("/companies", json={"name": "Hacker Co"}).status_code == 403
+
+    monkeypatch.setattr(config, "READ_ONLY", False)
+    assert client.get("/companies").status_code == 401
