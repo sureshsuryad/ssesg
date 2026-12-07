@@ -65,3 +65,47 @@ export const PILLAR_NAMES = {
   S: "Social",
   G: "Governance",
 } as const;
+
+export const ROLE_LABELS = {
+  viewer: "Viewer",
+  data_entry: "Data entry",
+  approver: "Approver",
+  admin: "Admin",
+} as const;
+
+export const ROLE_HELP = {
+  viewer: "Can see the company's data and reports",
+  data_entry: "Can also enter data and submit it for approval",
+  approver: "Can also approve or reject data (never their own)",
+  admin: "Can also manage targets, sites and the team",
+} as const;
+
+export const STATUS_LABELS = {
+  draft: "Draft",
+  submitted: "Waiting for approval",
+  approved: "Approved",
+  rejected: "Rejected",
+} as const;
+
+/** The Indian financial year (April to March) a date falls in: 7 Dec 2026 -> FY2026-27. */
+export function fyOf(date: Date): string {
+  const start = date.getMonth() >= 3 ? date.getFullYear() : date.getFullYear() - 1;
+  return `FY${start}-${String(start + 1).slice(-2)}`;
+}
+
+/** Years a person may enter data for: the ones with data plus the last five financial years. */
+export function selectableYears(existing: string[], today: Date = new Date()): string[] {
+  const current = Number(fyOf(today).slice(2, 6));
+  const recent = Array.from({ length: 5 }, (_, i) => {
+    const start = current - i;
+    return `FY${start}-${String(start + 1).slice(-2)}`;
+  });
+  return [...new Set([...existing, ...recent])].sort();
+}
+
+/** The most recent year that has data, or the last completed financial year if none has. */
+export function defaultYear(existing: string[], today: Date = new Date()): string {
+  if (existing.length) return existing[existing.length - 1];
+  const start = Number(fyOf(today).slice(2, 6)) - 1;
+  return `FY${start}-${String(start + 1).slice(-2)}`;
+}

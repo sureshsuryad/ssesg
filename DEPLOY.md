@@ -1,50 +1,68 @@
-# Put ESG Compass live (read-only demo)
+# Put ESG Compass live
 
-The live demo has two parts, and both deploy straight from this GitHub repo:
+The live app has three parts. All are free to start and deploy from this GitHub repo.
 
-| Part | Where | Cost |
+| Part | Where | What it does |
 |---|---|---|
-| API (FastAPI backend) | Render, free web service | Free. Sleeps after about 15 minutes idle; the first visit after that takes up to a minute |
-| Website (Next.js in `web/`) | Vercel, Hobby plan | Free |
+| Website (Next.js in `web/`) | Vercel | The pages people use |
+| API (FastAPI backend) | Render, free web service | Calculations, sign-in, reports |
+| Database (PostgreSQL) | Neon, free plan | Keeps every company's data |
 
-The demo is **read-only**: visitors can look at the dashboard, but nothing can be added or changed.
-The API rebuilds the demo company each time it starts. There is no login yet, so never enter real
-client data in this demo.
+Without the database step the API still works, but it uses a temporary file that is wiped
+whenever Render restarts the free service (after about 15 minutes with no visitors).
+**Do the Neon step before anyone enters real data.**
 
-## Step 1: API on Render (about 5 minutes)
+## 1. Database on Neon (5 minutes)
 
-1. Go to https://render.com and **sign up with GitHub**.
-2. Click **New +**, then **Blueprint**, and connect the repository `sureshsuryad/ssesg`.
-   (If it isn't listed, click **Configure account** and give Render access to it.)
-3. Render reads `render.yaml` and shows one service, `esg-compass-api`. Click **Apply** (or **Deploy Blueprint**).
-4. Wait until the service shows **Live** (about 3–5 minutes).
-5. Copy two things from the service page:
-   - the **URL** at the top, like `https://esg-compass-api-xxxx.onrender.com`
-   - **Environment** tab, then the value of **API_KEY** (click the eye icon)
-6. Check it: open `<your URL>/health`. You should see `"status":"ok"` and `"read_only":true`.
+1. Go to https://neon.tech and sign up (GitHub sign-in is fine).
+2. Create a project. Name: `esg-compass`. Region: **AWS Asia Pacific (Singapore)** (closest to India).
+3. On the project dashboard click **Connect** and copy the connection string. It looks like
+   `postgresql://user:password@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`
 
-## Step 2: Website on Vercel (about 5 minutes)
+## 2. API on Render
 
-1. Go to https://vercel.com and **sign up with GitHub** (Hobby plan).
-2. Click **Add New…**, then **Project**, and import `sureshsuryad/ssesg`.
-3. Set **Root Directory** to `web` (click **Edit** next to it). Framework: Next.js (detected automatically).
-4. Open **Environment Variables** and add three:
+1. Open https://dashboard.render.com and the service **esg-compass-api**.
+2. Click **Environment**, then add these variables:
 
-   | Name | Value |
+   | Key | Value |
    |---|---|
-   | `API_URL` | the Render URL from step 1, with no slash at the end |
-   | `API_KEY` | the API_KEY value from step 1 |
-   | `READ_ONLY_DEMO` | `true` |
+   | `DATABASE_URL` | the Neon connection string from step 1 |
+   | `JWT_SECRET` | any long random text (at least 40 characters). It keeps people signed in across restarts |
+   | `SEED_DEMO` | `true` (loads the demo company and its two demo sign-ins once) |
 
-5. Click **Deploy**. When it finishes, open the link Vercel gives you (like `https://ssesg.vercel.app`).
-6. Click the demo company. If the page says it is loading, wait up to a minute while Render wakes up.
+   Optional: `ADMIN_EMAIL` and `ADMIN_PASSWORD` create a platform admin who can see every company.
+   Optional: `ANTHROPIC_API_KEY` switches the AI assistant from offline rules to Claude.
+   Make sure `READ_ONLY` is **not** set to `true` (it switches off all changes).
+3. Click **Save, rebuild and deploy** (or **Manual Deploy → Deploy latest commit**).
+4. Check: open `https://esg-compass-api.onrender.com/health`. You should see
+   `"database":"postgresql"` and `"read_only":false`.
 
-## After that
+First-time setup instead: **New + → Blueprint**, pick the repo, and Render reads `render.yaml`
+(it creates `JWT_SECRET` for you and asks for `DATABASE_URL`).
 
-Every push to the `main` branch on GitHub updates both Render and Vercel automatically.
+## 3. Website on Vercel
+
+Nothing to set: `web/.env.production` already points at the API. Every push to `main`
+redeploys it. (First-time setup: import the repo, set **Root Directory** to `web`.)
+
+## Try it
+
+- Open the website, click **Sign in**, and use a demo account shown on that page
+  (`entry@esgcompass.demo` or `approver@esgcompass.demo`, password `esg-demo-2026`).
+  These can only change the demo company.
+- Or **Create account**, add your company, enter data, invite a colleague as approver on the
+  **Team** page, and approve on the **Approvals** page.
+
+## Who can see what
+
+- Anyone can look at the demo company. Every other company is visible only to its members.
+- Roles: viewer, data entry, approver, admin. Nobody can approve values they entered themselves.
+- Every change is in the company's **Audit trail**, which is hash-chained and checked.
 
 ## Before real clients use it
 
-- Add login and per-company access, and switch `READ_ONLY` off only after that.
-- Move the API to PostgreSQL (`DATABASE_URL`) so data survives restarts.
-- Verify every value marked `verify: true` in `app/data/`.
+- Verify every value marked `verify: true` in `app/data/` (CEA grid factor, fuel factors, NGFS prices).
+- Close open sign-up if you want invite-only accounts: set `ALLOW_SIGNUP=false` on Render.
+- Upgrade from the free Render plan so the API does not sleep (the first visit after a quiet
+  spell takes up to a minute on the free plan).
+- Do a DPDP Act review: privacy notice, consent and where data is stored.

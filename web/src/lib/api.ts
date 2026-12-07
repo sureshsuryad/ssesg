@@ -1,20 +1,56 @@
 import "server-only";
 
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import {
+  aiStatusSchema,
+  auditSchema,
+  claimSchema,
   companiesSchema,
   companySchema,
+  copilotSchema,
   dashboardSchema,
+  documentSchema,
+  draftSchema,
   emissionsSchema,
+  frameworksSchema,
+  extractSchema,
+  healthSchema,
+  invitedSupplierSchema,
+  memberSchema,
+  membersSchema,
+  metricsSchema,
+  myRoleSchema,
+  portalSchema,
+  type Role,
+  scenarioResultSchema,
+  sessionSchema,
+  supplierSummarySchema,
+  suppliersSchema,
+  targetsSchema,
+  userSchema,
+  valuesSchema,
+  verifySchema,
   yearsSchema,
 } from "./schemas";
+import { getToken } from "./session";
 
 /** Thrown when the API answers 404, so pages can show "not found". */
 export class NotFoundError extends Error {}
 
 /** Thrown when the API cannot be reached or returns something unexpected. */
 export class ApiError extends Error {}
+
+/** The API refused a request (403, 409, 422, ...). `message` is safe to show to the person. */
+export class ApiRequestError extends ApiError {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 /** The API address from API_URL, checked so a typo gives a clear error. */
 export function baseUrl(raw: string | undefined = process.env.API_URL): string {
@@ -39,14 +75,46 @@ export function baseUrl(raw: string | undefined = process.env.API_URL): string {
   return url.origin + url.pathname.replace(/\/+$/, "");
 }
 
-async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
+const validationItemSchema = z.object({
+  loc: z.array(z.union([z.string(), z.number()])).optional(),
+  msg: z.string(),
+});
+const errorBodySchema = z.object({
+  detail: z.union([z.string(), z.array(validationItemSchema)]),
+});
+
+/** Turns FastAPI's error body into one readable sentence. */
+export function errorMessage(body: unknown, status: number): string {
+  const parsed = errorBodySchema.safeParse(body);
+  if (!parsed.success) return `The API returned an error (${status}).`;
+  const { detail } = parsed.data;
+  if (typeof detail === "string") return detail;
+  return detail
+    .map((d) => {
+      const field = (d.loc ?? []).filter((p) => p !== "body").join(" › ");
+      return field ? `${field}: ${d.msg}` : d.msg;
+    })
+    .join("; ");
+}
+
+type Method = "GET" | "POST" | "PUT" | "DELETE";
+
+async function send(method: Method, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (process.env.API_KEY) headers["X-API-Key"] = process.env.API_KEY;
+  const token = await getToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
 
   const base = baseUrl();
   let res: Response;
   try {
-    res = await fetch(`${base}${path}`, { headers, cache: "no-store" });
+    res = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
   } catch (e) {
     const reason = e instanceof Error ? (e.cause ?? e.message) : e;
     throw new ApiError(
@@ -54,28 +122,122 @@ async function get<T>(path: string, schema: z.ZodType<T>): Promise<T> {
     );
   }
   if (res.status === 401) {
-    throw new ApiError("The API refused the key (401). Check that API_KEY matches the backend.");
+    const message = errorMessage(await res.json().catch(() => null), 401);
+    if (message.includes("X-API-Key")) {
+      throw new ApiError("The API refused the key (401). Check that API_KEY matches the backend.");
+    }
+    // Signed in, but the token has expired or the server restarted with a new secret.
+    if (token) redirect("/auth/expired");
+    throw new ApiRequestError(401, message);
   }
-  if (res.status === 404) throw new NotFoundError(path);
-  if (!res.ok) throw new ApiError(`The API returned an error (${res.status}).`);
+  return res;
+}
 
-  const parsed = schema.safeParse(await res.json());
+async function call<T>(method: Method, path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  const res = await send(method, path, body);
+  if (res.status === 404 && method === "GET") throw new NotFoundError(path);
+  if (!res.ok) {
+    if (res.status >= 500) throw new ApiError(`The API had a problem (${res.status}). Please try again.`);
+    throw new ApiRequestError(res.status, errorMessage(await res.json().catch(() => null), res.status));
+  }
+  const parsed = schema.safeParse(res.status === 204 ? null : await res.json());
   if (!parsed.success) {
-    throw new ApiError(
-      `Unexpected response from ${path}: ${z.prettifyError(parsed.error)}`,
-    );
+    throw new ApiError(`Unexpected response from ${path}: ${z.prettifyError(parsed.error)}`);
   }
   return parsed.data;
 }
 
-const q = (fy: string) => `?fy=${encodeURIComponent(fy)}`;
+const get = <T>(path: string, schema: z.ZodType<T>) => call("GET", path, schema);
+const nothing = z.null();
+const fyQuery = (fy: string) => `?fy=${encodeURIComponent(fy)}`;
+const c = (id: number) => `/companies/${id}`;
+
+export type ValueInput = { metric_code: string; value: number };
+export type Levers = {
+  renewable_share_pct?: number;
+  efficiency_gain_pct: number;
+  fuel_to_electric_pct: number;
+};
 
 export const api = {
+  health: () => get("/health", healthSchema),
+
+  // Sign-in
+  login: (email: string, password: string) =>
+    call("POST", "/auth/login", sessionSchema, { email, password }),
+  register: (name: string, email: string, password: string) =>
+    call("POST", "/auth/register", sessionSchema, { name, email, password }),
+  me: () => get("/auth/me", userSchema),
+
+  // Companies
   companies: () => get("/companies", companiesSchema),
-  company: (id: number) => get(`/companies/${id}`, companySchema),
-  years: (id: number) => get(`/companies/${id}/years`, yearsSchema),
-  dashboard: (id: number, fy: string) =>
-    get(`/companies/${id}/dashboard${q(fy)}`, dashboardSchema),
-  emissions: (id: number, fy: string) =>
-    get(`/companies/${id}/emissions${q(fy)}`, emissionsSchema),
+  company: (id: number) => get(c(id), companySchema),
+  createCompany: (body: { name: string; sector: string; state?: string; cin?: string; listed: boolean }) =>
+    call("POST", "/companies", companySchema, body),
+  myRole: (id: number) => get(`${c(id)}/my-role`, myRoleSchema),
+  years: (id: number) => get(`${c(id)}/years`, yearsSchema),
+
+  // Analytics
+  dashboard: (id: number, fy: string) => get(`${c(id)}/dashboard${fyQuery(fy)}`, dashboardSchema),
+  emissions: (id: number, fy: string) => get(`${c(id)}/emissions${fyQuery(fy)}`, emissionsSchema),
+  frameworks: (id: number, fy: string) => get(`${c(id)}/frameworks${fyQuery(fy)}`, frameworksSchema),
+
+  // Data entry and approvals
+  metrics: () => get("/metrics", metricsSchema),
+  values: (id: number, fy?: string) => get(`${c(id)}/values${fy ? fyQuery(fy) : ""}`, valuesSchema),
+  saveValues: (id: number, fy: string, values: ValueInput[]) =>
+    call("PUT", `${c(id)}/values`, valuesSchema, { fy, values }),
+  changeStatus: (id: number, action: "submit" | "approve" | "reject", valueIds: number[], comment?: string) =>
+    call("POST", `${c(id)}/values/${action}`, valuesSchema, { value_ids: valueIds, comment }),
+
+  // Scenarios and targets
+  scenarios: (id: number, fy: string, annualReductionPct: number, levers: Levers) =>
+    call("POST", `${c(id)}/scenarios`, scenarioResultSchema, {
+      fy,
+      annual_reduction_pct: annualReductionPct,
+      levers,
+    }),
+  targets: (id: number) => get(`${c(id)}/targets`, targetsSchema),
+  addTarget: (id: number, body: { name: string; base_fy: string; target_year: number; reduction_pct: number }) =>
+    call("POST", `${c(id)}/targets`, z.object({ id: z.number().int() }), body),
+  deleteTarget: (id: number, targetId: number) => call("DELETE", `${c(id)}/targets/${targetId}`, nothing),
+
+  // Team
+  members: (id: number) => get(`${c(id)}/members`, membersSchema),
+  addMember: (id: number, body: { email: string; role: Role; name?: string; password?: string }) =>
+    call("POST", `${c(id)}/members`, memberSchema.extend({ new_account: z.boolean() }), body),
+  changeRole: (id: number, userId: number, role: Role) =>
+    call("PUT", `${c(id)}/members/${userId}`, z.object({ user_id: z.number(), role: z.string() }), { role }),
+  removeMember: (id: number, userId: number) => call("DELETE", `${c(id)}/members/${userId}`, nothing),
+
+  // Audit
+  audit: (id: number, limit = 200) => get(`/audit?company_id=${id}&limit=${limit}`, auditSchema),
+  verifyAudit: () => get("/audit/verify", verifySchema),
+
+  // Suppliers
+  suppliers: (id: number) => get(`${c(id)}/suppliers`, suppliersSchema),
+  supplierSummary: (id: number) => get(`${c(id)}/suppliers/summary`, supplierSummarySchema),
+  inviteSupplier: (id: number, body: { name: string; category: string; annual_spend_inr: number; is_msme: boolean }) =>
+    call("POST", `${c(id)}/suppliers`, invitedSupplierSchema, body),
+  portal: (token: string) => get(`/supplier-portal/${encodeURIComponent(token)}`, portalSchema),
+  answerPortal: (token: string, body: Record<string, number | boolean>) =>
+    call("POST", `/supplier-portal/${encodeURIComponent(token)}`, z.object({ message: z.string() }), body),
+
+  // AI agents
+  aiStatus: (id: number) => get(`${c(id)}/ai/status`, aiStatusSchema),
+  copilot: (id: number, fy: string, question: string) =>
+    call("POST", `${c(id)}/ai/copilot`, copilotSchema, { fy, question }),
+  draft: (id: number, fy: string, section: string) =>
+    call("POST", `${c(id)}/ai/draft`, draftSchema, { fy, section }),
+  checkClaim: (id: number, fy: string, claim: string) =>
+    call("POST", `${c(id)}/ai/check-claim`, claimSchema, { fy, claim }),
+  addDocument: (id: number, filename: string, text: string) =>
+    call("POST", `${c(id)}/documents`, documentSchema, { filename, text, doc_type: "other" }),
+  extract: (id: number, documentId: number) =>
+    call("POST", `${c(id)}/documents/${documentId}/extract`, extractSchema),
+  applyExtracted: (id: number, documentId: number, fy: string, items: ValueInput[]) =>
+    call("POST", `${c(id)}/documents/${documentId}/apply`, valuesSchema, { fy, items }),
+
+  /** Raw response for file downloads (Word reports). */
+  download: (path: string) => send("GET", path),
 };

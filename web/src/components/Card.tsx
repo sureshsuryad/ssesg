@@ -11,7 +11,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-lg border border-gray-200 bg-white p-5 ${className}`}
+      className={`min-w-0 rounded-lg border border-gray-200 bg-white p-5 ${className}`}
       aria-label={title}
     >
       {title && (

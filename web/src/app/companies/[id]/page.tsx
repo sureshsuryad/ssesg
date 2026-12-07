@@ -49,10 +49,18 @@ async function Dashboard({
     return (
       <>
         <h1 className="text-2xl font-semibold text-gray-900">{company.name}</h1>
-        <p className="mt-6 rounded-lg border border-dashed border-gray-300 p-6 text-gray-600">
-          No data entered yet. Once ESG data is added for a financial year, the
-          score, emissions and gaps appear here.
-        </p>
+        <div className="mt-6 rounded-lg border border-dashed border-gray-300 bg-white p-6 text-gray-600">
+          <p>
+            No data entered yet. Once ESG data is added for a financial year, the
+            score, emissions and gaps appear here.
+          </p>
+          <Link
+            href={`/companies/${id}/data`}
+            className="mt-4 inline-block rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800"
+          >
+            Start data entry
+          </Link>
+        </div>
       </>
     );
   }
@@ -97,7 +105,7 @@ async function Dashboard({
         <YearTabs companyId={id} years={years} current={fy} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+      <div className="mt-6 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <ScoreCard
           overall={dash.score.overall}
           band={dash.score.band}
@@ -217,15 +225,8 @@ async function Dashboard({
 
 export default function CompanyPage({ params, searchParams }: PageProps<"/companies/[id]">) {
   return (
-    <>
-      <Link href="/" className="text-sm text-emerald-700 hover:underline">
-        ← All companies
-      </Link>
-      <div className="mt-3">
-        <Suspense fallback={<p className="text-gray-500">Loading dashboard… The demo server can take up to a minute to wake up.</p>}>
-          <Dashboard params={params} searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </>
+    <Suspense fallback={<p className="text-gray-500">Loading dashboard… The server can take up to a minute to wake up.</p>}>
+      <Dashboard params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }

@@ -27,7 +27,7 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements.txt
-python -m pytest -q                # should say: 17 passed
+python -m pytest -q                # should say: 38 passed
 python -m scripts.seed_demo        # loads a demo company
 uvicorn app.main:app --reload
 ```
@@ -46,11 +46,13 @@ cp .env.example .env.local      # Windows: copy .env.example .env.local
 npm run dev
 ```
 
-Open **http://localhost:3000** and choose the demo company. Checks: `npm run lint`, `npm run typecheck`,
+Open **http://localhost:3000**. Sign in with a demo account (shown on the sign-in page, password
+`esg-demo-2026`) or create your own account and company. Pages: dashboard, data entry, approvals,
+scenarios & targets, reports, AI assistant, suppliers, team and audit trail. Checks: `npm run lint`, `npm run typecheck`,
 `npm test`, `npm run build`. `npm run test:e2e` starts its own API with a fresh demo database (ports 8001
 and 3100), so it never touches your data.
 
-To put it online as a read-only demo (Render + Vercel), follow **DEPLOY.md**.
+To put it online (Vercel + Render + Neon PostgreSQL), follow **DEPLOY.md**.
 
 ## Turn on the Claude AI agents (optional)
 
