@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type FormEvent, type ReactNode, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 
 import type { ActionState } from "@/lib/actionState";
@@ -49,9 +49,11 @@ export function Button({
 export function SubmitButton({
   children,
   busy = "Working…",
+  pending: pendingProp,
   ...props
-}: ComponentProps<typeof Button> & { busy?: string }) {
-  const { pending } = useFormStatus();
+}: ComponentProps<typeof Button> & { busy?: string; pending?: boolean }) {
+  const status = useFormStatus();
+  const pending = pendingProp ?? status.pending;
   return (
     <Button type="submit" disabled={pending || props.disabled} {...props}>
       {pending ? busy : children}
@@ -69,4 +71,18 @@ export function FormMessage({ state }: { state: ActionState }) {
       {state.message}
     </p>
   );
+}
+
+/**
+ * Submits a form to a server action WITHOUT React's automatic form reset, so what the person typed
+ * stays in the fields when the action answers with an error. Use with <form onSubmit={...}>.
+ */
+export function useSubmitKeepingValues(action: (form: FormData) => void) {
+  const [pending, startTransition] = useTransition();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    startTransition(() => action(form));
+  };
+  return { onSubmit, pending };
 }

@@ -4,14 +4,20 @@ from pydantic import BaseModel, Field, field_validator
 class CompanyIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
     cin: str | None = None
-    sector: str = "manufacturing"
+    sector: str = Field(min_length=2, max_length=50)
     state: str | None = None
     listed: bool = False
 
 
+    @field_validator("sector")
+    @classmethod
+    def normal_sector(cls, v: str) -> str:
+        # Matches the sector names in Settings, which are stored in lower case.
+        return v.strip().lower()
+
+
 class CompanyOut(CompanyIn):
     id: int
-    is_demo: bool = False
 
 
 class SiteIn(BaseModel):
@@ -72,6 +78,8 @@ class Levers(BaseModel):
     renewable_share_pct: float | None = Field(default=None, ge=0, le=100)
     efficiency_gain_pct: float = Field(default=0, ge=0, le=90)
     fuel_to_electric_pct: float = Field(default=0, ge=0, le=100)
+    # Needed only with fuel_to_electric_pct: kWh of electricity that replaces one litre of diesel.
+    kwh_per_litre_replaced: float | None = Field(default=None, gt=0, le=100)
 
 
 class ScenarioIn(BaseModel):
@@ -132,11 +140,12 @@ class SupplierResponseIn(BaseModel):
 
 
 ROLE_PATTERN = r"^(viewer|data_entry|approver|admin)$"
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class RegisterIn(BaseModel):
     name: str = Field(min_length=2, max_length=200)
-    email: str = Field(min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(min_length=5, max_length=200, pattern=EMAIL_PATTERN)
     password: str = Field(min_length=8, max_length=200)
 
 
@@ -146,7 +155,7 @@ class LoginIn(BaseModel):
 
 
 class MemberIn(BaseModel):
-    email: str = Field(min_length=5, max_length=200, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    email: str = Field(min_length=5, max_length=200, pattern=EMAIL_PATTERN)
     role: str = Field(pattern=ROLE_PATTERN)
     # Needed only when this person has no account yet: their first password, shared with them by you.
     name: str | None = Field(default=None, max_length=200)

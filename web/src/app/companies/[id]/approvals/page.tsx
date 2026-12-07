@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ApiProblem } from "@/components/ApiProblem";
 import { Card } from "@/components/Card";
-import { CompanyHeader, SignInHint } from "@/components/CompanyHeader";
+import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
 
@@ -56,7 +56,7 @@ async function Content({ params }: Pick<PageProps<"/companies/[id]/approvals">, 
 
         {!canApprove && (
           <div className="mt-4">
-            <SignInHint ctx={ctx} need="Approving needs the approver or admin role." />
+            <RoleHint ctx={ctx} need="Approving needs the approver or admin role." />
           </div>
         )}
 

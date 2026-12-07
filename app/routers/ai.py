@@ -20,8 +20,8 @@ def ai_status(company: Company = Depends(get_company)):
 
 
 @router.post("/documents", status_code=201)
-def add_document_text(body: DocumentTextIn, company: Company = Depends(company_role("data_entry")),
-                      db: Session = Depends(get_db), user: User = Depends(require_user)):
+def add_document_text(body: DocumentTextIn, company: Company = Depends(company_role("data_entry")), db: Session = Depends(get_db),
+                      user: User = Depends(require_user)):
     """Store evidence as text (paste a bill, invoice or register). Values can then link to it."""
     doc = Document(company_id=company.id, filename=body.filename, doc_type=body.doc_type, text=body.text,
                    uploaded_by=user.email)
@@ -54,7 +54,7 @@ async def upload_document(file: UploadFile = File(...), doc_type: str = "other",
 
 
 @router.post("/documents/{document_id}/extract")
-def extract_from_document(document_id: int, company: Company = Depends(get_company), db: Session = Depends(get_db)):
+def extract_from_document(document_id: int, company: Company = Depends(company_role("data_entry")), db: Session = Depends(get_db)):
     """Data agent: read the document and PROPOSE metric values with evidence. Nothing is saved yet."""
     doc = db.get(Document, document_id)
     if doc is None or doc.company_id != company.id:

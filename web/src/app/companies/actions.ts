@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 
 const companyInput = z.object({
   name: z.string().trim().min(2, "Enter the company name").max(200),
-  sector: z.enum(["manufacturing", "services", "default"]),
+  sector: z.string().trim().toLowerCase().min(2, "Enter the sector").max(50),
   state: z.string().trim().max(80).optional(),
   cin: z.string().trim().max(30).optional(),
   listed: z.literal("on").optional(),

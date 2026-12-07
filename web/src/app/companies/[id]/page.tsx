@@ -8,6 +8,7 @@ import { GapList } from "@/components/GapList";
 import { MeterList } from "@/components/MeterList";
 import { QualitySummary } from "@/components/QualitySummary";
 import { ScoreCard } from "@/components/ScoreCard";
+import { SetupBanner } from "@/components/SetupBanner";
 import { StatTile } from "@/components/StatTile";
 import { YearTabs } from "@/components/YearTabs";
 import { ApiProblem } from "@/components/ApiProblem";
@@ -15,6 +16,7 @@ import { ApiError, NotFoundError, api } from "@/lib/api";
 import {
   PILLAR_NAMES,
   describeChange,
+  formatFactor,
   formatNumber,
   formatPct,
   frameworkLabel,
@@ -36,18 +38,22 @@ async function Dashboard({
   const id = Number(rawId);
   if (!Number.isInteger(id) || id < 1) notFound();
 
-  let company, years;
+  let company, years, status, me;
   try {
-    [company, years] = await Promise.all([api.company(id), api.years(id)]);
+    [company, years, me] = await Promise.all([api.company(id), api.years(id), api.me()]);
+    status = await api.setupStatus(company.sector);
   } catch (e) {
     if (e instanceof NotFoundError) notFound();
     if (e instanceof ApiError) return <ApiProblem message={e.message} />;
     throw e;
   }
 
+  const banner = <SetupBanner status={status} isAdmin={me.is_admin} />;
+
   if (years.length === 0) {
     return (
       <>
+        {banner}
         <h1 className="text-2xl font-semibold text-gray-900">{company.name}</h1>
         <div className="mt-6 rounded-lg border border-dashed border-gray-300 bg-white p-6 text-gray-600">
           <p>
@@ -90,10 +96,12 @@ async function Dashboard({
     const e = byYear.get(y)!;
     return { fy: y, scope1: e.scope1_tco2e, scope2: e.scope2_market_tco2e, total: e.total_tco2e };
   });
-  const unverifiedFactors = current.lines.filter((l) => l.verify);
+  const missing = current.missing_factors;
+  const emissionsUnit = missing.length > 0 ? "tCO2e · incomplete" : "tCO2e";
 
   return (
     <>
+      {banner}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">{company.name}</h1>
@@ -110,6 +118,7 @@ async function Dashboard({
           overall={dash.score.overall}
           band={dash.score.band}
           kpiCoveragePct={dash.score.kpi_coverage_pct}
+          message={dash.score.configured ? null : dash.score.message}
         />
         <Card title="Pillar scores" className="lg:col-span-2">
           <MeterList
@@ -124,11 +133,22 @@ async function Dashboard({
       </div>
 
       <h2 className="mt-8 mb-3 text-lg font-semibold text-gray-900">Emissions</h2>
+      {missing.length > 0 && (
+        <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900" data-testid="missing-factors">
+          <span aria-hidden="true">! </span>
+          Incomplete: there is no emission factor yet for {missing.map((m) => m.label).join(", ")}, so these totals
+          leave them out. The platform admin enters factors in{" "}
+          <Link href="/settings" className="font-medium underline">
+            Settings
+          </Link>
+          .
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
           label="Scope 1"
           value={formatNumber(dash.emissions.scope1_tco2e)}
-          unit="tCO2e"
+          unit={emissionsUnit}
           delta={change(dash.emissions.scope1_tco2e, prev?.scope1_tco2e)}
           deltaLabel={vsLabel}
           testId="scope1"
@@ -136,7 +156,7 @@ async function Dashboard({
         <StatTile
           label="Scope 2 (market-based)"
           value={formatNumber(dash.emissions.scope2_market_tco2e)}
-          unit="tCO2e"
+          unit={emissionsUnit}
           delta={change(dash.emissions.scope2_market_tco2e, prev?.scope2_market_tco2e)}
           deltaLabel={vsLabel}
           testId="scope2"
@@ -144,7 +164,7 @@ async function Dashboard({
         <StatTile
           label="Total Scope 1 + 2"
           value={formatNumber(dash.emissions.total_tco2e)}
-          unit="tCO2e"
+          unit={emissionsUnit}
           delta={describeChange(dash.emissions_yoy_pct)}
           deltaLabel={vsLabel}
           testId="total"
@@ -181,15 +201,19 @@ async function Dashboard({
               </dd>
             </div>
           </dl>
-          <p className="mt-4 text-xs text-gray-500">{dash.emissions.scope2_market_note}</p>
-          {unverifiedFactors.length > 0 && (
-            <p className="mt-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900">
-              <span aria-hidden="true">! </span>
-              Starter value – verify: {unverifiedFactors.length} emission{" "}
-              {unverifiedFactors.length === 1 ? "factor" : "factors"} used here
-              must be checked against official sources (CEA, India GHG Program)
-              before these numbers are shared.
-            </p>
+          <p className="mt-4 text-xs text-gray-500">{dash.emissions.method}.</p>
+          {current.lines.length > 0 && (
+            <details className="mt-3 text-xs text-gray-600">
+              <summary className="cursor-pointer font-medium text-gray-700">Emission factors used</summary>
+              <ul className="mt-2 space-y-1">
+                {current.lines.map((l) => (
+                  <li key={l.metric}>
+                    {l.label}: {formatFactor(l.factor)} {l.factor_unit}
+                    {l.source && ` (${l.source}${l.factor_year ? `, ${l.factor_year}` : ""})`}
+                  </li>
+                ))}
+              </ul>
+            </details>
           )}
         </Card>
       </div>

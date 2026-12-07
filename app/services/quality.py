@@ -1,14 +1,15 @@
-"""Data quality checks (ideas from Envizi health checks and Persefoni anomaly detection).
+"""Data quality checks.
 
 Every issue has a severity: error (must fix before reporting), warning (explain or fix), info.
 """
-from app.reference import metrics
+from app.reference import emission_factors, factor_metrics, metrics
 
 YOY_THRESHOLD_PCT = 40.0
 
 
-def check(values: dict[str, float], previous: dict[str, float] | None = None) -> dict:
+def check(values: dict[str, float], previous: dict[str, float] | None = None, factors: dict | None = None) -> dict:
     catalogue = metrics()
+    factors = emission_factors() if factors is None else factors
     issues = []
 
     def add(severity, metric, message):
@@ -19,6 +20,11 @@ def check(values: dict[str, float], previous: dict[str, float] | None = None) ->
     missing = [c for c in required if c not in values]
     for c in missing:
         add("error", c, f"Required metric missing: {catalogue[c]['label']}")
+
+    # 1b. Activity data that has no emission factor yet
+    for code, meta in factor_metrics().items():
+        if code in values and code not in factors:
+            add("error", code, f"No emission factor entered for {meta['label']}. Add it in Settings.")
 
     # 2. Impossible values
     for code, v in values.items():

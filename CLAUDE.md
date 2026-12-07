@@ -1,33 +1,39 @@
-# ESG Compass backend – rules for Claude Code
+# ESG Compass – rules for Claude Code
+
+The full product brief is Part A of BUILD_PROMPT.md. Read it before any large change.
 
 ## What this is
-FastAPI backend for an India-first ESG platform: one data entry -> ESG score (0-100),
-BRSR / GRI / TCFD reports, scenario analysis, AI agents, supplier module, audit trail.
+India-first ESG platform: data entered once on screen -> emissions, ESG score (0-100), data checks,
+BRSR / BRSR Core / GRI / TCFD coverage and Word reports, scenario analysis, targets, AI assistant,
+supplier portal, approvals and a hash-chained audit trail.
+
+## Non-negotiable rules
+- NO DUMMY DATA. No sample companies, seed scripts, demo or placeholder values anywhere in the product.
+- Every number comes from the user: activity data on Data entry; every reference value (emission factors,
+  scenario inputs, benchmarks, weights, kWh-per-litre) on Settings / Scenarios, stored in the Setting table
+  with source and year.
+- Never guess. If a value is missing, return a message naming it and where to enter it; mark results incomplete.
+- app/data holds STRUCTURE only (metrics.json, kpis.json). No numbers used in calculations.
+- Test inputs live only in tests/conftest.py and go in through the API.
+- AI only suggests: at most DRAFT values (entry_method "ai_extracted"). Prompts contain only this company's
+  data and forbid inventing figures. Every AI feature has an offline mode.
+- Four-eyes rule on approvals; approved values are locked.
+- Sign-in (JWT) on every endpoint except /health, /auth/register, /auth/login and the supplier portal.
+  Company endpoints use deps.get_company (any member) or deps.company_role("data_entry"|"approver"|"admin").
+  Settings writes use deps.require_platform_admin. Audit entries name the signed-in user's email.
+- Every change calls audit.log(...). Never edit or delete audit rows.
+- Calculations are pure functions in app/services with unit tests; routers stay thin.
+- Screens: typing in a field must never reload the table being edited.
+- After every change run: python -m pytest -q and fix all failures. Explain changes in plain English.
 
 ## Structure
-- app/data/*.json      reference data (metrics + framework mapping, emission factors, scenarios, benchmarks)
-- app/services/*.py    pure calculation engines (emissions, scoring, quality, frameworks, scenarios, reports, ai, audit)
-- app/routers/*.py     HTTP endpoints, grouped by feature
-- app/models.py        database tables; app/schemas.py request/response models
-- tests/               pytest (engines with hand-calculated values + full API flow)
-- web/                 Next.js frontend; its own rules are in web/CLAUDE.md
-
-## Rules
-- Calculations live in app/services as pure functions with unit tests. Routers stay thin.
-- Never hard-code emission factors, prices or benchmarks in code; they belong in app/data with a source and year.
-- Every create/update/approve must call audit.log(...) with the signed-in user's email. Never edit or delete audit rows.
-- Every company endpoint checks access: reads use deps.get_company (demo company or member), changes use
-  deps.company_role("data_entry" | "approver" | "admin"). Never trust a user name sent by the client.
-- AI output is a suggestion: it may only create DRAFT values (entry_method="ai_extracted"), never approved ones.
-- AI prompts must pass only the company's own data and must say "do not invent figures".
-- Keep the offline (no API key) path working for every AI feature; tests run offline.
-- After every change run: python -m pytest -q   and fix all failures before finishing.
-  The suite also runs on PostgreSQL: TEST_DATABASE_URL=postgresql://user:pass@localhost/db python -m pytest -q
-- Explain what you changed in plain English at the end.
+app/data          metrics.json, kpis.json (structure)
+app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context
+app/routers       auth, settings, companies, data, analytics, scenarios, reports, ai, suppliers, audit_routes
+web/              the website (Next.js); see web/CLAUDE.md
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_ai_claude_path
 
 ## Commands
 pip install -r requirements.txt
-python -m scripts.seed_demo          # demo company with 2 years of data
-uvicorn app.main:app --reload        # API at http://localhost:8000/docs
-python -m pytest -q                  # tests
-cd web && npm run dev                # frontend at http://localhost:3000
+uvicorn app.main:app --reload        # API at http://localhost:8000, docs at /docs (website: cd web && npm run dev)
+python -m pytest -q                  # tests (TEST_DATABASE_URL=postgresql://... to run them on PostgreSQL)

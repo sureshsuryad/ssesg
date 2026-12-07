@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ApiProblem } from "@/components/ApiProblem";
 import { Card } from "@/components/Card";
-import { CompanyHeader, SignInHint } from "@/components/CompanyHeader";
+import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
 import { ROLE_HELP, ROLE_LABELS } from "@/lib/format";
@@ -17,7 +17,7 @@ async function Content({ params }: Pick<PageProps<"/companies/[id]/team">, "para
       <>
         <CompanyHeader ctx={ctx} title="Team" />
         <div className="mt-4">
-          <SignInHint ctx={ctx} need="Only members can see who belongs to a company." />
+          <RoleHint ctx={ctx} need="Only members can see who belongs to a company." />
         </div>
       </>
     );
@@ -58,7 +58,7 @@ async function Content({ params }: Pick<PageProps<"/companies/[id]/team">, "para
               <AddMemberForm companyId={ctx.id} />
             </Card>
           ) : (
-            <SignInHint ctx={ctx} need="Only admins can add people or change roles." />
+            <RoleHint ctx={ctx} need="Only admins can add people or change roles." />
           )}
         </div>
       </>

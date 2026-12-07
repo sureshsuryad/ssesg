@@ -26,22 +26,24 @@ def _risk(s: Supplier) -> str:
 
 
 @router.post("/companies/{company_id}/suppliers", status_code=201)
-def invite_supplier(body: SupplierIn, company: Company = Depends(company_role("data_entry")),
-                    db: Session = Depends(get_db), user: User = Depends(require_user)):
+def invite_supplier(body: SupplierIn, company: Company = Depends(company_role("data_entry")), db: Session = Depends(get_db),
+                    user: User = Depends(require_user)):
     s = Supplier(company_id=company.id, access_token=secrets.token_urlsafe(24), **body.model_dump())
     db.add(s)
     db.flush()
     audit.log(db, user.email, "invite", "supplier", s.id, company.id, after=body.model_dump())
     db.commit()
-    return {"id": s.id, "name": s.name, "portal_path": f"/supplier-portal/{s.access_token}",
-            "message": "Send this link to the supplier. They can answer without an account."}
+    return {"id": s.id, "name": s.name, "portal_token": s.access_token,
+            "portal_page": f"/supplier/{s.access_token}", "portal_path": f"/supplier-portal/{s.access_token}",
+            "message": "Send the website link /supplier/<token> to the supplier. They can answer without an account."}
 
 
 @router.get("/companies/{company_id}/suppliers")
 def list_suppliers(company: Company = Depends(get_company), db: Session = Depends(get_db)):
     rows = db.scalars(select(Supplier).where(Supplier.company_id == company.id)).all()
     return [{"id": s.id, "name": s.name, "category": s.category, "annual_spend_inr": s.annual_spend_inr,
-             "is_msme": s.is_msme, "status": s.status, "risk": _risk(s), "responses": s.responses} for s in rows]
+             "is_msme": s.is_msme, "status": s.status, "risk": _risk(s), "responses": s.responses,
+             "portal_token": s.access_token} for s in rows]
 
 
 @router.get("/companies/{company_id}/suppliers/summary")

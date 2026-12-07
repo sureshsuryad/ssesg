@@ -3,14 +3,19 @@ import { describe, expect, it } from "vitest";
 import companies from "../fixtures/companies.json";
 import dashboard from "../fixtures/dashboard.json";
 import emissions from "../fixtures/emissions.json";
+import scenarios from "../fixtures/scenarios.json";
+import settings from "../fixtures/settings.json";
 import {
   companiesSchema,
   dashboardSchema,
   emissionsSchema,
   fySchema,
+  scenarioResultSchema,
+  settingsSchema,
 } from "@/lib/schemas";
 
-// Fixtures are real responses from the backend's demo company (scripts/seed_demo.py).
+// Fixtures are real API responses for the backend's test company, with the test inputs of tests/conftest.py
+// entered through the API (the product itself ships with no data).
 describe("API response schemas", () => {
   it("parse a real dashboard response", () => {
     const d = dashboardSchema.parse(dashboard);
@@ -23,7 +28,31 @@ describe("API response schemas", () => {
     expect(companiesSchema.parse(companies)[0].sector).toBe("manufacturing");
     const e = emissionsSchema.parse(emissions);
     expect(e.total_tco2e).toBe(8080.56);
-    expect(e.lines.some((l) => l.verify)).toBe(true);
+    expect(e.complete).toBe(true);
+    expect(e.lines.every((l) => l.source !== null && l.factor_year !== null)).toBe(true);
+  });
+
+  it("parse real settings and scenario responses", () => {
+    const s = settingsSchema.parse(settings);
+    expect(s.emission_factors.E_ELEC_GRID_KWH.value).toBe(0.727);
+    expect(s.sectors.manufacturing.weights.E).toBe(0.45);
+    const r = scenarioResultSchema.parse(scenarios);
+    expect(Object.keys(r.scenarios).sort()).toEqual(["hot_house", "orderly"]);
+  });
+
+  it("parse an unconfigured dashboard: no score and incomplete emissions", () => {
+    const d = {
+      ...dashboard,
+      score: { ...dashboard.score, overall: null, band: null, configured: false, message: "Add weights in Settings." },
+      emissions: {
+        ...dashboard.emissions,
+        complete: false,
+        missing_factors: [{ metric: "E_DIESEL_L", label: "Diesel" }],
+      },
+    };
+    const parsed = dashboardSchema.parse(d);
+    expect(parsed.score.configured).toBe(false);
+    expect(parsed.emissions.missing_factors[0].label).toBe("Diesel");
   });
 
   it("accept missing values as null", () => {

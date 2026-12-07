@@ -63,9 +63,9 @@ describe("new response schemas", () => {
     const row = { year: 2030, emissions_tco2e: 1, carbon_price_inr_per_t: 2, carbon_cost_inr: 3,
       physical_risk_cost_inr: 4, total_climate_cost_inr: 7, pct_of_ebitda: null, saving_vs_no_action_inr: 0 };
     const r = scenarioResultSchema.parse({
-      base_year_emissions_tco2e: 10, after_levers_tco2e: 9, annual_reduction_pct: 0, base_year: 2026,
-      physical_risk_multiplier: 1.4, headline: "h", note: "n",
-      scenarios: { net_zero_2050: { label: "NZ", type: "orderly", rows: [row], verify_inputs: true } },
+      base_fy: "FY2025-26", base_year_emissions_tco2e: 10, after_levers_tco2e: 9, annual_reduction_pct: 0,
+      headline: "h", note: "n",
+      scenarios: { net_zero_2050: { label: "NZ", source: "NGFS", rows: [row] } },
     });
     expect(r.scenarios.net_zero_2050.rows[0].total_climate_cost_inr).toBe(7);
   });

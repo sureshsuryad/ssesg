@@ -18,7 +18,8 @@ Vitest for unit tests, Playwright for e2e.
 - Validate form input with Zod before sending; still show the API's 422 messages.
 - Units: energy in kWh, emissions in tCO2e, money in INR (show large amounts in INR crore).
 - Show empty values as "Not reported", never as 0 or blank.
-- Values marked `verify: true` in the backend data must show a "starter value – verify" note.
+- Never show a reference number the user did not enter. When the API says something is missing
+  (missing_factors, score.configured = false, scenario 409), show its message and link to Settings.
 - Keep UI simple: white background, green accent, clear labels. Every page must work at phone width.
 - After every change run: npm run lint, npm run typecheck, npm test, npm run build.
   Fix all errors before finishing.

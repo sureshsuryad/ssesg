@@ -27,8 +27,11 @@ export async function inviteSupplier(_: InviteState, form: FormData): Promise<In
       is_msme: i.is_msme === "on",
     });
     refresh();
-    const token = res.portal_path.split("/").pop() ?? "";
-    return { ok: true, message: `Invited ${res.name}.`, portalPath: `/supplier/${token}` };
+    return {
+      ok: true,
+      message: `Invited ${res.name}.`,
+      portalPath: `/supplier/${encodeURIComponent(res.portal_token)}`,
+    };
   } catch (e) {
     return actionError(e);
   }

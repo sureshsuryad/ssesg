@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { ApiProblem } from "@/components/ApiProblem";
 import { Card } from "@/components/Card";
-import { CompanyHeader, SignInHint } from "@/components/CompanyHeader";
+import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
 import { formatInrCrore, formatNumber, formatPct } from "@/lib/format";
@@ -92,7 +92,7 @@ async function Content({ params }: Pick<PageProps<"/companies/[id]/suppliers">, 
               <InviteForm companyId={ctx.id} />
             </Card>
           ) : (
-            <SignInHint ctx={ctx} need="Inviting suppliers needs the data entry role or higher." />
+            <RoleHint ctx={ctx} need="Inviting suppliers needs the data entry role or higher." />
           )}
         </div>
       </>

@@ -12,9 +12,12 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
-      # Loads the public demo company and its two demo sign-ins when the database is empty.
-      - key: SEED_DEMO
-        value: "true"
+      # The platform admin: the only person who can change Settings (emission factors, sector
+      # weights and benchmarks, scenarios). Set both in the Render dashboard; never commit them.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       # Signs login tokens; Render makes a long random value once and keeps it.
       - key: JWT_SECRET
         generateValue: true

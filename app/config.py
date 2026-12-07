@@ -35,12 +35,8 @@ def _flag(name: str, default: bool = False) -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-# On Render (which sets RENDER=true) the demo company is loaded unless SEED_DEMO=false.
-_ON_RENDER = _flag("RENDER")
 # Emergency switch: block every request that would change data (see app/main.py).
 READ_ONLY = _flag("READ_ONLY")
-# Load the demo company (and its two demo sign-ins) when the database has no companies yet.
-SEED_DEMO = _flag("SEED_DEMO", default=_ON_RENDER)
 # Anyone may create an account (and then their own company). Set ALLOW_SIGNUP=false to close it.
 ALLOW_SIGNUP = _flag("ALLOW_SIGNUP", default=True)
 
@@ -48,6 +44,7 @@ ALLOW_SIGNUP = _flag("ALLOW_SIGNUP", default=True)
 # which signs everyone out whenever the server restarts.
 JWT_SECRET = os.getenv("JWT_SECRET", "").strip() or secrets.token_urlsafe(48)
 JWT_SECRET_IS_RANDOM = not os.getenv("JWT_SECRET", "").strip()
-# Optional platform admin created (or updated) at start-up; can see every company.
+# Platform admin created (or updated) at start-up. Only platform admins may change Settings
+# (emission factors, sector weights and benchmarks, climate scenarios) and they can see every company.
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")

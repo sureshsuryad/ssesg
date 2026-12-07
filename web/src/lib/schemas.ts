@@ -9,7 +9,6 @@ export const companySchema = z.object({
   sector: z.string(),
   state: z.string().nullable(),
   listed: z.boolean(),
-  is_demo: z.boolean().default(false),
 });
 export const companiesSchema = z.array(companySchema);
 export type Company = z.infer<typeof companySchema>;
@@ -34,7 +33,6 @@ export const sessionSchema = z.object({ access_token: z.string(), user: userSche
 export const myRoleSchema = z.object({
   company_id: z.number().int(),
   role: roleSchema.nullable(),
-  is_demo: z.boolean(),
 });
 export type MyRole = z.infer<typeof myRoleSchema>;
 
@@ -48,6 +46,9 @@ const gapSchema = z.object({
 });
 export type Gap = z.infer<typeof gapSchema>;
 
+const missingFactorSchema = z.object({ metric: z.string(), label: z.string() });
+export type MissingFactor = z.infer<typeof missingFactorSchema>;
+
 const emissionsSummarySchema = z.object({
   scope1_tco2e: z.number(),
   scope2_location_tco2e: z.number(),
@@ -56,19 +57,22 @@ const emissionsSummarySchema = z.object({
   intensity_t_per_inr_crore: z.number().nullable(),
   intensity_t_per_employee: z.number().nullable(),
   renewable_share_pct: z.number().nullable(),
+  /** False when activity data has no emission factor yet: the totals leave those metrics out. */
+  complete: z.boolean(),
+  missing_factors: z.array(missingFactorSchema),
   method: z.string(),
-  scope2_market_note: z.string(),
 });
 
 const emissionLineSchema = z.object({
   metric: z.string(),
+  label: z.string(),
   quantity: z.number(),
   factor: z.number(),
   factor_unit: z.string(),
   scope: z.number().int(),
   tco2e: z.number(),
-  source: z.string(),
-  verify: z.boolean(),
+  source: z.string().nullable(),
+  factor_year: z.number().int().nullable(),
 });
 
 export const emissionsSchema = emissionsSummarySchema.extend({
@@ -90,6 +94,9 @@ export const dashboardSchema = z.object({
     }),
     kpi_coverage_pct: z.number(),
     top_gaps: z.array(gapSchema),
+    /** False until weights and benchmarks for the company's sector are entered in Settings. */
+    configured: z.boolean(),
+    message: z.string().nullable(),
   }),
   emissions: emissionsSummarySchema,
   emissions_yoy_pct: z.number().nullable(),
@@ -113,6 +120,7 @@ export const metricSchema = z.object({
   brsr_core: z.string().nullable(),
   gri: z.string().nullable(),
   tcfd: z.string().nullable(),
+  emission_scope: z.number().int().nullable(),
 });
 export const metricsSchema = z.array(metricSchema);
 export type Metric = z.infer<typeof metricSchema>;
@@ -144,18 +152,16 @@ const scenarioRowSchema = z.object({
   saving_vs_no_action_inr: z.number(),
 });
 export const scenarioResultSchema = z.object({
+  base_fy: z.string(),
   base_year_emissions_tco2e: z.number(),
   after_levers_tco2e: z.number(),
   annual_reduction_pct: z.number(),
-  base_year: z.number().int(),
-  physical_risk_multiplier: z.number(),
   scenarios: z.record(
     z.string(),
     z.object({
       label: z.string(),
-      type: z.string(),
+      source: z.string().nullable(),
       rows: z.array(scenarioRowSchema),
-      verify_inputs: z.boolean(),
     }),
   ),
   headline: z.string(),
@@ -170,9 +176,16 @@ export const targetSchema = z.object({
   base_tco2e: z.number(),
   target_year: z.number().int(),
   reduction_pct: z.number(),
+  complete: z.boolean(),
+  missing_factors: z.array(missingFactorSchema),
   pathway: z.array(z.object({ year: z.number().int(), target_tco2e: z.number() })),
   actuals: z.array(
-    z.object({ fy: z.string(), tco2e: z.number(), reduction_vs_base_pct: z.number().nullable() }),
+    z.object({
+      fy: z.string(),
+      tco2e: z.number(),
+      complete: z.boolean(),
+      reduction_vs_base_pct: z.number().nullable(),
+    }),
   ),
 });
 export const targetsSchema = z.array(targetSchema);
@@ -216,6 +229,7 @@ export const supplierSchema = z.object({
   status: z.string(),
   risk: z.enum(["low", "medium", "high", "unknown"]),
   responses: z.record(z.string(), z.unknown()),
+  portal_token: z.string(),
 });
 export const suppliersSchema = z.array(supplierSchema);
 export type Supplier = z.infer<typeof supplierSchema>;
@@ -233,7 +247,7 @@ export type SupplierSummary = z.infer<typeof supplierSummarySchema>;
 export const invitedSupplierSchema = z.object({
   id: z.number().int(),
   name: z.string(),
-  portal_path: z.string(),
+  portal_token: z.string(),
 });
 
 export const portalSchema = z.object({
@@ -273,7 +287,11 @@ export const extractSchema = z.object({
 });
 export type Extraction = z.infer<typeof extractSchema>;
 
-export const healthSchema = z.object({ status: z.string(), signup_open: z.boolean().default(true) });
+export const healthSchema = z.object({
+  status: z.string(),
+  signup_open: z.boolean().default(true),
+  admin_configured: z.boolean().default(false),
+});
 
 /** Financial year as the API stores it, e.g. FY2025-26. */
 export const fySchema = z.string().regex(/^FY20\d{2}-\d{2}$/);
@@ -288,3 +306,87 @@ export const frameworksSchema = z.record(
   }),
 );
 export type Frameworks = z.infer<typeof frameworksSchema>;
+
+// Sites
+
+export const HAZARDS = ["flood", "heat", "water_stress", "cyclone"] as const;
+export const hazardSchema = z.enum(HAZARDS);
+export type Hazard = z.infer<typeof hazardSchema>;
+
+export const siteSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  hazards: z.array(hazardSchema),
+});
+export const sitesSchema = z.array(siteSchema);
+export type Site = z.infer<typeof siteSchema>;
+
+// Settings: every reference value, entered by the platform admin
+
+export const PILLARS = ["E", "S", "G"] as const;
+
+const storedFactorSchema = z.object({
+  scope: z.number().int(),
+  value: z.number(),
+  unit: z.string(),
+  source: z.string(),
+  year: z.number().int(),
+});
+export type StoredFactor = z.infer<typeof storedFactorSchema>;
+
+const benchmarkSchema = z.object({ worst: z.number(), best: z.number(), weight: z.number() });
+export type Benchmark = z.infer<typeof benchmarkSchema>;
+
+export const sectorSettingsSchema = z.object({
+  weights: z.object({ E: z.number(), S: z.number(), G: z.number() }),
+  benchmarks: z.record(z.string(), benchmarkSchema),
+});
+export type SectorSettings = z.infer<typeof sectorSettingsSchema>;
+
+const yearMap = z.record(z.string(), z.number());
+export const scenarioSettingsSchema = z.object({
+  label: z.string(),
+  source: z.string(),
+  carbon_price_inr_per_t: yearMap,
+  grid_factor_change_pct: yearMap,
+  physical_risk_pct_revenue: yearMap,
+  hazard_uplift_pct: z.record(z.string(), z.number()).default({}),
+});
+export type ScenarioSettings = z.infer<typeof scenarioSettingsSchema>;
+
+export const settingsSchema = z.object({
+  emission_factors: z.record(z.string(), storedFactorSchema),
+  sectors: z.record(z.string(), sectorSettingsSchema),
+  scenarios: z.record(z.string(), scenarioSettingsSchema),
+});
+export type Settings = z.infer<typeof settingsSchema>;
+
+export const kpisSchema = z.record(
+  z.string(),
+  z.object({
+    pillar: z.enum(PILLARS),
+    label: z.string(),
+    direction: z.string(),
+    action: z.string(),
+  }),
+);
+export type KpiDefinitions = z.infer<typeof kpisSchema>;
+
+export const factorMetricsSchema = z.array(
+  z.object({
+    metric_code: z.string(),
+    label: z.string(),
+    unit: z.string(),
+    scope: z.number().int(),
+    factor_unit: z.string(),
+  }),
+);
+export type FactorMetric = z.infer<typeof factorMetricsSchema>[number];
+
+export const setupStatusSchema = z.object({
+  ready: z.boolean(),
+  steps: z.array(z.object({ step: z.string(), done: z.boolean(), detail: z.string() })),
+});
+export type SetupStatus = z.infer<typeof setupStatusSchema>;

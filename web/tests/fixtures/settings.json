@@ -1,0 +1,191 @@
+{
+ "emission_factors": {
+  "E_DIESEL_L": {
+   "scope": 1,
+   "value": 2.68,
+   "unit": "kgCO2e/litre",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_PETROL_L": {
+   "scope": 1,
+   "value": 2.31,
+   "unit": "kgCO2e/litre",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_LPG_KG": {
+   "scope": 1,
+   "value": 2.98,
+   "unit": "kgCO2e/kg",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_NG_M3": {
+   "scope": 1,
+   "value": 2.02,
+   "unit": "kgCO2e/m3",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_COAL_T": {
+   "scope": 1,
+   "value": 1850.0,
+   "unit": "kgCO2e/tonne",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_ELEC_GRID_KWH": {
+   "scope": 2,
+   "value": 0.727,
+   "unit": "kgCO2e/kWh",
+   "source": "test input",
+   "year": 2025
+  },
+  "E_ELEC_RE_KWH": {
+   "scope": 2,
+   "value": 0.0,
+   "unit": "kgCO2e/kWh",
+   "source": "test input",
+   "year": 2025
+  }
+ },
+ "sectors": {
+  "manufacturing": {
+   "weights": {
+    "E": 0.45,
+    "S": 0.3,
+    "G": 0.25
+   },
+   "benchmarks": {
+    "ghg_intensity_t_per_cr": {
+     "worst": 120.0,
+     "best": 10.0,
+     "weight": 0.35
+    },
+    "renewable_share_pct": {
+     "worst": 0.0,
+     "best": 80.0,
+     "weight": 0.25
+    },
+    "water_recycling_pct": {
+     "worst": 0.0,
+     "best": 50.0,
+     "weight": 0.2
+    },
+    "waste_recycling_pct": {
+     "worst": 20.0,
+     "best": 95.0,
+     "weight": 0.2
+    },
+    "women_workforce_pct": {
+     "worst": 5.0,
+     "best": 45.0,
+     "weight": 0.2
+    },
+    "women_mgmt_pct": {
+     "worst": 0.0,
+     "best": 35.0,
+     "weight": 0.15
+    },
+    "ltifr": {
+     "worst": 2.0,
+     "best": 0.0,
+     "weight": 0.2
+    },
+    "fatalities": {
+     "worst": 2.0,
+     "best": 0.0,
+     "weight": 0.15
+    },
+    "training_hours": {
+     "worst": 0.0,
+     "best": 40.0,
+     "weight": 0.15
+    },
+    "wage_parity": {
+     "worst": 0.6,
+     "best": 1.0,
+     "weight": 0.15
+    },
+    "independent_director_pct": {
+     "worst": 20.0,
+     "best": 66.0,
+     "weight": 0.25
+    },
+    "women_director_pct": {
+     "worst": 0.0,
+     "best": 40.0,
+     "weight": 0.2
+    },
+    "esg_committee": {
+     "worst": 0.0,
+     "best": 1.0,
+     "weight": 0.15
+    },
+    "ethics_policy": {
+     "worst": 0.0,
+     "best": 1.0,
+     "weight": 0.15
+    },
+    "climate_target": {
+     "worst": 0.0,
+     "best": 1.0,
+     "weight": 0.1
+    },
+    "data_breaches": {
+     "worst": 3.0,
+     "best": 0.0,
+     "weight": 0.15
+    }
+   }
+  }
+ },
+ "scenarios": {
+  "orderly": {
+   "label": "Orderly transition",
+   "source": "test input",
+   "carbon_price_inr_per_t": {
+    "2030": 11760.0,
+    "2040": 21840.0,
+    "2050": 33600.0
+   },
+   "grid_factor_change_pct": {
+    "2030": -30.0,
+    "2040": -65.0,
+    "2050": -90.0
+   },
+   "physical_risk_pct_revenue": {
+    "2030": 0.2,
+    "2040": 0.3,
+    "2050": 0.4
+   },
+   "hazard_uplift_pct": {
+    "flood": 25.0,
+    "heat": 15.0,
+    "water_stress": 20.0,
+    "cyclone": 25.0
+   }
+  },
+  "hot_house": {
+   "label": "Current policies",
+   "source": "test input",
+   "carbon_price_inr_per_t": {
+    "2030": 420.0,
+    "2040": 672.0,
+    "2050": 840.0
+   },
+   "grid_factor_change_pct": {
+    "2030": -5.0,
+    "2040": -15.0,
+    "2050": -25.0
+   },
+   "physical_risk_pct_revenue": {
+    "2030": 0.4,
+    "2040": 1.0,
+    "2050": 2.0
+   },
+   "hazard_uplift_pct": {}
+  }
+ }
+}

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.database import get_db
-from app.deps import company_role, get_company, optional_user, require_user, role_of
+from app.deps import company_role, get_company, require_user, role_of
 from app.models import Company, Membership, User
 from app.schemas import LoginIn, MemberIn, RegisterIn, RoleIn
 from app.services import audit
@@ -65,10 +65,10 @@ def me(user: User = Depends(require_user), db: Session = Depends(get_db)):
 
 
 @router.get("/companies/{company_id}/my-role")
-def my_role(company: Company = Depends(get_company), user: User | None = Depends(optional_user),
+def my_role(company: Company = Depends(get_company), user: User = Depends(require_user),
             db: Session = Depends(get_db)):
-    """The caller's role here (null for visitors looking at the demo company)."""
-    return {"company_id": company.id, "role": role_of(db, user, company), "is_demo": company.is_demo}
+    """The caller's role in this company."""
+    return {"company_id": company.id, "role": role_of(db, user, company)}
 
 
 @router.get("/companies/{company_id}/members")

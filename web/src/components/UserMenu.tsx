@@ -33,7 +33,10 @@ export async function UserMenu() {
     );
   }
   return (
-    <form action={logout} className="flex items-center gap-3 text-sm">
+    <form action={logout} className="flex items-center gap-4 text-sm">
+      <Link href="/settings" className="font-medium text-gray-700 hover:text-gray-900">
+        Settings
+      </Link>
       <span className="hidden max-w-48 truncate text-gray-700 sm:inline" data-testid="user-name">
         {name}
       </span>

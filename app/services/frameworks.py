@@ -1,4 +1,4 @@
-"""Framework coverage scorecard (idea from Workiva's compliance scorecards).
+"""Framework coverage scorecard.
 
 One data point -> many frameworks. Shows how complete each framework is and what is missing.
 """

@@ -44,8 +44,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-gray-200 bg-white px-4 py-4 text-center text-xs text-gray-500">
-          Emission factors, carbon prices and score benchmarks are starter values marked for verification
-          against official sources (CEA, India GHG Program, NGFS) before figures are published.
+          Every emission factor, score benchmark and scenario input is entered in Settings with its source and
+          year. ESG Compass never fills in a number for you.
         </footer>
       </body>
     </html>

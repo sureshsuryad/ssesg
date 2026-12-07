@@ -1,12 +1,13 @@
 """Database tables.
 
-Design ideas borrowed from the market leaders:
-- One reusable dataset (IBM Envizi): every number is a MetricValue, reused by score, reports and scenarios.
-- Sites and roll-ups (Envizi): values can be entered per site and roll up to the company.
-- Approval workflow (Sweep): draft -> submitted -> approved / rejected.
-- Evidence and lineage (Sweep, Sprih): each value can point to its source document.
-- Immutable, hash-chained audit log (Sweep): every change is logged and tamper-evident.
-- Supplier module (Watershed, Sprih): value-chain data for BRSR Core.
+Design:
+- One reusable dataset: every number is a MetricValue, reused by score, reports and scenarios.
+- Sites and roll-ups: values can be entered per site and roll up to the company.
+- Approval workflow: draft -> submitted -> approved / rejected.
+- Evidence and lineage: each value can point to its source document.
+- Hash-chained audit log: every change is logged and tamper-evident.
+- Supplier module: value-chain data for BRSR Core.
+- Settings: every reference number (factors, scenarios, benchmarks, weights) is entered by the user.
 """
 from datetime import datetime, timezone
 
@@ -28,8 +29,6 @@ class Company(Base):
     sector: Mapped[str] = mapped_column(String(50), default="manufacturing")
     state: Mapped[str | None] = mapped_column(String(80), nullable=True)
     listed: Mapped[bool] = mapped_column(default=False)
-    # The public sample company: anyone may look at it, only its members may change it.
-    is_demo: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     sites: Mapped[list["Site"]] = relationship(back_populates="company", cascade="all, delete-orphan")
@@ -103,6 +102,15 @@ class Target(Base):
     reduction_pct: Mapped[float] = mapped_column(Float)  # % cut in Scope 1+2 vs base year
 
 
+class Setting(Base):
+    """User-entered reference numbers: emission factors, scenarios, sector weights and benchmarks."""
+    __tablename__ = "settings"
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class AuditLog(Base):
     """Append-only, hash-chained log. Editing any row breaks the chain and is detected by /audit/verify."""
     __tablename__ = "audit_log"
@@ -115,13 +123,12 @@ class AuditLog(Base):
     before: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     after: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[str] = mapped_column(String(40))
-    # Unique: two writers that read the same "last entry" cannot both append (no silent fork in the chain).
     prev_hash: Mapped[str] = mapped_column(String(64), unique=True)
     hash: Mapped[str] = mapped_column(String(64))
 
 
 class User(Base):
-    """A person who signs in. Platform admins (is_admin) can see every company."""
+    """A person who signs in. Platform admins (is_admin) can see every company and change Settings."""
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)

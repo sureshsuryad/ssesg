@@ -48,5 +48,8 @@ def tcfd_report(fy: str, approved_only: bool = False, annual_reduction_pct: floa
                 company: Company = Depends(get_company), db: Session = Depends(get_db)):
     values = _values(db, company, fy, approved_only)
     hazards = [s.hazards or [] for s in db.scalars(select(Site).where(Site.company_id == company.id)).all()]
-    sc = scenarios.run(values, annual_reduction_pct, None, hazards, fy=fy)
+    try:
+        sc = scenarios.run(values, fy, annual_reduction_pct, None, hazards)
+    except scenarios.ScenarioError:
+        sc = None  # report still builds; the strategy section says scenarios are not set up
     return _file(reports.tcfd(company.name, fy, values, sc, company.sector), f"TCFD-{_slug(company.name)}-{fy}.docx")

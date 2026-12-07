@@ -12,3 +12,5 @@ web/.next/
 e2e_test.db
 screenshots/
 ESG-Compass-full.zip
+web/test-results/
+web/playwright-report/

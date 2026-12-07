@@ -21,14 +21,15 @@ def run_scenarios(body: ScenarioIn, company: Company = Depends(get_company), db:
     if not values:
         raise HTTPException(404, f"No data for {body.fy}")
     levers = body.levers.model_dump(exclude_none=True) if body.levers else None
-    return scenarios.run(values, body.annual_reduction_pct, levers, _hazards(db, company.id), fy=body.fy)
+    try:
+        return scenarios.run(values, body.fy, body.annual_reduction_pct, levers, _hazards(db, company.id))
+    except scenarios.ScenarioError as e:
+        raise HTTPException(409, str(e))
 
 
 @router.post("/targets", status_code=201)
 def add_target(body: TargetIn, company: Company = Depends(company_role("admin")), db: Session = Depends(get_db),
                user: User = Depends(require_user)):
-    if body.target_year <= scenarios.fy_end_year(body.base_fy):
-        raise HTTPException(422, f"The target year must be after the base year ({body.base_fy})")
     t = Target(company_id=company.id, **body.model_dump())
     db.add(t)
     db.flush()
@@ -54,15 +55,18 @@ def list_targets(company: Company = Depends(get_company), db: Session = Depends(
     """Each target with its straight-line pathway and progress from actual data."""
     out = []
     for t in db.scalars(select(Target).where(Target.company_id == company.id)).all():
-        base = emissions.calculate(aggregate.company_values(db, company.id, t.base_fy))["total_tco2e"]
+        base_result = emissions.calculate(aggregate.company_values(db, company.id, t.base_fy))
+        base = base_result["total_tco2e"]
         base_year = scenarios.fy_end_year(t.base_fy)
         actuals = []
         for fy in aggregate.available_years(db, company.id):
-            total = emissions.calculate(aggregate.company_values(db, company.id, fy))["total_tco2e"]
-            actuals.append({"fy": fy, "tco2e": total,
+            result = emissions.calculate(aggregate.company_values(db, company.id, fy))
+            total = result["total_tco2e"]
+            actuals.append({"fy": fy, "tco2e": total, "complete": result["complete"],
                             "reduction_vs_base_pct": round((base - total) / base * 100, 1) if base else None})
         out.append({"id": t.id, "name": t.name, "base_fy": t.base_fy, "base_tco2e": base, "target_year": t.target_year,
-                    "reduction_pct": t.reduction_pct,
+                    "reduction_pct": t.reduction_pct, "complete": base_result["complete"],
+                    "missing_factors": base_result["missing_factors"],
                     "pathway": scenarios.net_zero_pathway(base, base_year, t.target_year, t.reduction_pct),
                     "actuals": actuals})
     return out

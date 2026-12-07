@@ -1,6 +1,10 @@
 # ESG Compass – build plan and status
 
-Source: "ESG Compass Competitor Analysis and Advanced Product Spec" and the "Build Guide" (7 Dec 2026).
+Source: "ESG Compass Competitor Analysis and Advanced Product Spec", the "Build Guide" and BUILD_PROMPT.md (7 Dec 2026).
+
+**Rule from BUILD_PROMPT.md: no dummy data.** There is no demo company, seed script or built-in number.
+Every emission factor, sector weight, score benchmark and scenario input is entered in Settings (platform
+admin only) with its source and year. When something is missing, the app names it and links to Settings.
 Live: https://ssesg.vercel.app (website) · https://esg-compass-api.onrender.com/docs (API)
 
 ## Done and working end to end (tested on the live site)
@@ -8,21 +12,22 @@ Live: https://ssesg.vercel.app (website) · https://esg-compass-api.onrender.com
 | Area | What works | Where |
 |---|---|---|
 | Accounts | Sign up, sign in, sign out; tokens expire after 12 hours; password guessing slowed | /signup, /login |
-| Companies | Create your company (you become admin); private to members; public demo company | / , /companies/new |
+| Companies and sites | Create your company (you become admin); private to members; sites with climate hazards | / , /companies/new, Sites |
 | Roles | Viewer, data entry, approver, admin; platform admin from env | Team page |
 | Data entry | 30 BRSR-aligned fields in E / S / G / Financials tabs, units, framework references, progress bar, save draft, submit | Data entry |
 | Four-eyes approvals | Approve / reject with comment; nobody approves their own entry; approved values locked; unlock by rejecting | Approvals |
-| Emissions | Scope 1 and 2 (location- and market-based), intensity, year-on-year | Dashboard |
-| ESG score | 0–100, E/S/G pillars, sector weights, exact gap points | Dashboard |
+| Settings | Emission factors, sector weights + 16 KPI benchmarks, climate scenarios, each with source and year; setup checklist; change history | /settings |
+| Emissions | Scope 1 and 2 (location- and market-based), intensity, year-on-year; factors used and their sources; "incomplete" when a factor is missing | Dashboard |
+| ESG score | 0–100, E/S/G pillars from the sector's Settings; says what to set up when the sector has none | Dashboard |
 | Data quality | Missing, impossible, inconsistent, year-on-year jumps | Dashboard |
 | Frameworks | BRSR, BRSR Core, GRI, TCFD coverage and what is missing | Reports |
 | Word reports | BRSR draft, GRI index, TCFD summary; all data or approved only | Reports |
-| Scenarios | 3 NGFS-style scenarios to 2050, what-if sliders, chart + tables | Scenarios & targets |
+| Scenarios | The scenarios in Settings, what-if sliders incl. diesel-to-electric with your kWh-per-litre, site hazards, chart + tables | Scenarios & targets |
 | Targets | Add / remove targets, pathway vs actual, on-track flag | Scenarios & targets |
 | AI agents | Copilot Q&A, claim checker, disclosure drafts, read a bill into drafts (offline mode or Claude) | AI assistant |
 | Suppliers | Invite with private link, questionnaire without account, MSME share, risk | Suppliers, /supplier/… |
 | Audit trail | Hash-chained, per company, chain check; safe under concurrent writes on PostgreSQL | Audit trail |
-| Tests | 38 API tests (SQLite and PostgreSQL), 25 unit tests, 36 browser tests | CI-ready |
+| Tests | 36 API tests (SQLite and PostgreSQL), 28 unit tests, 10 browser tests from an empty database | CI-ready |
 
 Backend issues fixed: audit log readable across companies; spoofable X-User and the four-eyes bypass;
 audit-chain race on PostgreSQL; hard-coded scenario base year; physical risk summed across sites;
@@ -30,8 +35,9 @@ overstated gap points for missing KPIs.
 
 ## To do before real clients (owner: you)
 
-- [ ] Neon PostgreSQL + JWT_SECRET on Render (DEPLOY.md, about 10 minutes). Until then data resets on restart.
-- [ ] Verify every `verify: true` value in app/data (CEA grid factor, India GHG Program fuels, NGFS prices).
+- [ ] Neon PostgreSQL, JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD on Render (DEPLOY.md, about 10 minutes).
+      Until then data resets on restart and nobody can change Settings.
+- [ ] Enter Settings from official sources: CEA grid factor, India GHG Program fuel factors, NGFS scenarios.
 - [ ] Calibrate score benchmarks on real BRSR filings; publish a short methodology note.
 - [ ] Paid Render plan (no sleeping), daily database backups.
 - [ ] DPDP Act review: privacy notice, consent, data location.

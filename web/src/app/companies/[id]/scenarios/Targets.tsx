@@ -16,7 +16,9 @@ function TargetCard({ target, companyId, canManage }: { target: Target; companyI
   const latest = target.actuals[target.actuals.length - 1];
   const due = latest ? target.pathway.find((p) => p.year === fyEnd(latest.fy)) : undefined;
   const end = target.pathway[target.pathway.length - 1];
-  const onTrack = latest && due ? latest.tco2e <= due.target_tco2e : null;
+  const incomplete = !target.complete || target.actuals.some((a) => !a.complete);
+  // Never judge progress on totals that leave out sources without an emission factor.
+  const onTrack = latest && due && !incomplete ? latest.tco2e <= due.target_tco2e : null;
 
   return (
     <li className="rounded-lg border border-gray-200 bg-white p-5">
@@ -39,6 +41,14 @@ function TargetCard({ target, companyId, canManage }: { target: Target; companyI
           </span>
         )}
       </div>
+      {incomplete && (
+        <p className="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+          <span aria-hidden="true">! </span>
+          Incomplete: some years use fuels or electricity with no emission factor in Settings yet
+          {target.missing_factors.length > 0 && ` (${target.missing_factors.map((m) => m.label).join(", ")})`}, so
+          progress is not judged.
+        </p>
+      )}
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[28rem] text-right text-sm tabular-nums">
           <thead className="text-xs text-gray-600">

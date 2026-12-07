@@ -16,7 +16,9 @@ import {
   emissionsSchema,
   frameworksSchema,
   extractSchema,
+  factorMetricsSchema,
   healthSchema,
+  kpisSchema,
   invitedSupplierSchema,
   memberSchema,
   membersSchema,
@@ -25,7 +27,13 @@ import {
   portalSchema,
   type Role,
   scenarioResultSchema,
+  type ScenarioSettings,
+  type SectorSettings,
   sessionSchema,
+  settingsSchema,
+  setupStatusSchema,
+  siteSchema,
+  sitesSchema,
   supplierSummarySchema,
   suppliersSchema,
   targetsSchema,
@@ -128,6 +136,8 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
     }
     // Signed in, but the token has expired or the server restarted with a new secret.
     if (token) redirect("/auth/expired");
+    // Not signed in: every page except sign-in, sign-up and the supplier link needs an account.
+    if (path !== "/auth/login" && path !== "/auth/register") redirect("/login");
     throw new ApiRequestError(401, message);
   }
   return res;
@@ -157,7 +167,11 @@ export type Levers = {
   renewable_share_pct?: number;
   efficiency_gain_pct: number;
   fuel_to_electric_pct: number;
+  /** kWh of electricity that replaces one litre of diesel; needed when fuel_to_electric_pct > 0. */
+  kwh_per_litre_replaced?: number;
 };
+export type FactorInput = { metric_code: string; value: number; source: string; year: number };
+export type SiteInput = { name: string; city?: string; state?: string; hazards: string[] };
 
 export const api = {
   health: () => get("/health", healthSchema),
@@ -175,6 +189,24 @@ export const api = {
   createCompany: (body: { name: string; sector: string; state?: string; cin?: string; listed: boolean }) =>
     call("POST", "/companies", companySchema, body),
   myRole: (id: number) => get(`${c(id)}/my-role`, myRoleSchema),
+  sites: (id: number) => get(`${c(id)}/sites`, sitesSchema),
+  addSite: (id: number, body: SiteInput) => call("POST", `${c(id)}/sites`, siteSchema, body),
+
+  // Settings (reference values; only the platform admin may change them)
+  settings: () => get("/settings", settingsSchema),
+  kpis: () => get("/settings/kpis", kpisSchema),
+  factorMetrics: () => get("/settings/factor-metrics", factorMetricsSchema),
+  setupStatus: (sector?: string) =>
+    get(`/settings/status${sector ? `?sector=${encodeURIComponent(sector)}` : ""}`, setupStatusSchema),
+  saveFactors: (factors: FactorInput[]) => call("PUT", "/settings/emission-factors", z.unknown(), factors),
+  deleteFactor: (code: string) =>
+    call("DELETE", `/settings/emission-factors/${encodeURIComponent(code)}`, z.unknown()),
+  saveSector: (sector: string, body: SectorSettings) =>
+    call("PUT", `/settings/sectors/${encodeURIComponent(sector)}`, z.unknown(), body),
+  saveScenario: (key: string, body: ScenarioSettings) =>
+    call("PUT", `/settings/scenarios/${encodeURIComponent(key)}`, z.unknown(), body),
+  deleteScenario: (key: string) => call("DELETE", `/settings/scenarios/${encodeURIComponent(key)}`, z.unknown()),
+  settingsAudit: (limit = 50) => get(`/audit/settings?limit=${limit}`, auditSchema),
   years: (id: number) => get(`${c(id)}/years`, yearsSchema),
 
   // Analytics

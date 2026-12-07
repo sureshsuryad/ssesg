@@ -82,7 +82,6 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) ->
         ["GHG intensity per INR crore revenue", _fmt(em["intensity_t_per_inr_crore"]), "tCO2e/INR crore"],
     ]
     _table(d, ["Indicator", "Value", "Unit"], env_rows)
-    d.add_paragraph(em["scope2_market_note"])
 
     d.add_heading("Principles 3 and 5 - Employees and human rights", level=2)
     _table(d, ["Indicator", "Value", "Unit"], [[cat[c]["label"], _fmt(values.get(c)), cat[c]["unit"]]
@@ -95,7 +94,9 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) ->
     core = sorted({m["brsr_core"] for m in cat.values() if m.get("brsr_core")})
     for c in core:
         d.add_paragraph(c, style="List Bullet")
-    d.add_paragraph("Emission factors flagged for verification must be confirmed before assurance.")
+    if em["missing_factors"]:
+        d.add_paragraph("Emissions incomplete - no emission factor entered for: " +
+                        ", ".join(m["label"] for m in em["missing_factors"]))
     return _save(d)
 
 
@@ -136,7 +137,7 @@ def tcfd(company: str, fy: str, values: dict, scenario_result: dict | None, sect
         _table(d, ["Scenario", "Year", "tCO2e", "Carbon cost (INR)", "Physical cost (INR)", "% of EBITDA"], rows)
         d.add_paragraph(scenario_result["note"])
     else:
-        d.add_paragraph("Scenario analysis not yet run.")
+        d.add_paragraph("Scenario analysis not available: add scenarios and emission factors in Settings.")
 
     d.add_heading("3. Risk management", level=1)
     d.add_paragraph(narratives.get("risk_management") or
@@ -151,5 +152,4 @@ def tcfd(company: str, fy: str, values: dict, scenario_result: dict | None, sect
         ["Renewable electricity share (%)", _fmt(em["renewable_share_pct"])],
         ["ESG Compass score (0-100)", _fmt(sc["overall"])],
     ])
-    d.add_paragraph(em["scope2_market_note"])
     return _save(d)

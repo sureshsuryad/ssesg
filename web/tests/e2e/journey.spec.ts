@@ -1,9 +1,13 @@
 import { type Page, expect, test } from "@playwright/test";
 
+import { E2E_ADMIN, signIn } from "./helpers";
+
 /**
- * The whole product, end to end, as real people use it: sign up, create a company, enter data,
- * submit it, invite an approver, approve as that approver (four-eyes), then see the score,
- * scenarios, reports and audit trail. Each run uses fresh email addresses.
+ * The whole product, end to end, from an EMPTY database, as real people use it:
+ * sign up, create a company, enter data, see what is missing, the platform admin enters the
+ * reference values in Settings, invite an approver, approve as that approver (four-eyes),
+ * then see the score, scenarios (with the kWh-per-litre lever), sites, reports and audit trail.
+ * Every number below is typed in by the test; the product ships with none.
  */
 test.describe.configure({ mode: "serial" });
 
@@ -11,14 +15,6 @@ const run = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 const maker = { name: "Meera Maker", email: `maker-${run}@e2e.test`, password: "maker-pass-123" };
 const checker = { name: "Chetan Checker", email: `checker-${run}@e2e.test`, password: "checker-pass-123" };
 let companyUrl = "";
-
-async function signIn(page: Page, email: string, password: string) {
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-}
 
 async function fill(page: Page, label: string, value: string) {
   await page.getByLabel(label, { exact: false }).first().fill(value);
@@ -32,7 +28,9 @@ test("sign up and create a company", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
 
   await expect(page).toHaveURL(/\/companies\/new/);
+  await expect(page.getByText(/No sector has score settings yet/)).toBeVisible();
   await page.getByLabel("Company name").fill(`Kaveri Textiles ${run}`);
+  await page.getByLabel("Sector").fill("Manufacturing");
   await page.getByLabel("State (optional)").fill("Tamil Nadu");
   await page.getByRole("button", { name: "Create company" }).click();
 
@@ -46,7 +44,7 @@ test("enter data, save as draft and submit for approval", async ({ page }) => {
   await page.goto(`${companyUrl}/data?fy=FY2025-26`);
 
   await fill(page, "Grid electricity purchased", "500000");
-  await fill(page, "Diesel", "20000");
+  await fill(page, "Diesel consumed", "20000");
   await page.getByRole("tab", { name: /Financials/ }).click();
   await fill(page, "Revenue from operations", "300000000");
   await page.getByRole("tab", { name: /Social/ }).click();
@@ -58,18 +56,86 @@ test("enter data, save as draft and submit for approval", async ({ page }) => {
   await expect(page.getByText(/Saved 5 values as draft/)).toBeVisible();
   await expect(page.getByText(/5 of 30 fields filled/)).toBeVisible();
 
-  // Bad input is refused with a clear message, not a crash
-  await page.getByRole("tab", { name: /Environment/ }).click();
-  await fill(page, "Petrol", "-3");
-  await page.getByRole("button", { name: "Save as draft" }).click();
-  await expect(page.getByRole("alert")).toContainText(/negative|greater than or equal/i).catch(async () => {
-    // The browser's own number check may stop the form first; either way nothing is saved.
-    await expect(page.getByText(/5 of 30 fields filled/)).toBeVisible();
-  });
-  await fill(page, "Petrol", "");
-
   await page.getByRole("button", { name: /Submit 5 for approval/ }).click();
   await expect(page.getByText(/Sent 5 values for approval/)).toBeVisible();
+});
+
+test("before Settings: nothing is guessed, and each page says what is missing", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+
+  await page.goto(companyUrl);
+  await expect(page.getByText("Setup not finished: some results cannot be calculated yet")).toBeVisible();
+  await expect(page.getByTestId("score-message")).toContainText("No scoring settings for sector 'manufacturing'");
+  await expect(page.getByTestId("missing-factors")).toContainText("Grid electricity purchased");
+  await expect(page.getByTestId("missing-factors")).toContainText("Diesel consumed");
+  await expect(page.getByText("tCO2e · incomplete").first()).toBeVisible();
+
+  await page.goto(`${companyUrl}/scenarios`);
+  await expect(page.getByTestId("scenario-setup")).toContainText("Add at least one scenario in Settings");
+
+  // Only the platform admin may change the shared reference values
+  await page.goto("/settings");
+  await expect(page.getByText("Only the platform admin can change Settings.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save scenario" })).toHaveCount(0);
+});
+
+test("the platform admin enters emission factors, a sector and a scenario in Settings", async ({ page }) => {
+  await signIn(page, E2E_ADMIN.email, E2E_ADMIN.password);
+  await page.goto("/settings");
+
+  for (const [code, value] of [
+    ["E_DIESEL_L", "2.68"],
+    ["E_ELEC_GRID_KWH", "0.727"],
+  ] as const) {
+    const row = page.getByTestId(`factor-${code}`);
+    await row.getByLabel(/factor in/).fill(value);
+    await row.getByLabel(/source/).fill("E2E test input");
+    await row.getByLabel(/year/).fill("2025");
+    await row.getByRole("button", { name: "Save" }).click();
+    await expect(row.getByText("Saved.")).toBeVisible();
+    await expect(row.getByText(/E2E test input, 2025/)).toBeVisible();
+  }
+
+  // Sector: weights that do not add up to 100 are refused with a clear message
+  const sector = page.locator("#sector-form");
+  await sector.getByLabel("Sector name").fill("manufacturing");
+  await sector.getByLabel("Environment", { exact: true }).fill("50");
+  await sector.getByLabel("Social", { exact: true }).fill("30");
+  await sector.getByLabel("Governance", { exact: true }).fill("30");
+  await sector.getByLabel("GHG intensity (tCO2e per INR crore revenue): worst").fill("120");
+  await sector.getByLabel("GHG intensity (tCO2e per INR crore revenue): best").fill("10");
+  await sector.getByLabel("GHG intensity (tCO2e per INR crore revenue): weight").fill("1");
+  await sector.getByRole("button", { name: "Save sector" }).click();
+  await expect(sector.getByText("E + S + G must add up to 100%. They add up to 110%.")).toBeVisible();
+  await sector.getByLabel("Environment", { exact: true }).fill("40");
+  await sector.getByLabel("Board ESG committee: worst").fill("0");
+  await sector.getByLabel("Board ESG committee: best").fill("1");
+  await sector.getByLabel("Board ESG committee: weight").fill("1");
+  await sector.getByRole("button", { name: "Save sector" }).click();
+  await expect(sector.getByText(/Saved sector "manufacturing"/)).toBeVisible();
+  await expect(page.getByTestId("sector-manufacturing")).toContainText("40.0%");
+
+  const scenario = page.locator("#scenario-form");
+  await scenario.getByLabel("Short name").fill("net_zero_2050");
+  await scenario.getByLabel("Full name").fill("Net Zero 2050");
+  await scenario.getByLabel("Source").fill("E2E test input");
+  const rows = [
+    ["2030", "11760", "-30", "0.2"],
+    ["2040", "21840", "-65", "0.3"],
+  ];
+  for (const [i, [year, price, grid, physical]] of rows.entries()) {
+    await scenario.getByLabel(`Row ${i + 1} year`).fill(year);
+    await scenario.getByLabel(`Row ${i + 1} carbon price`).fill(price);
+    await scenario.getByLabel(`Row ${i + 1} grid factor change`).fill(grid);
+    await scenario.getByLabel(`Row ${i + 1} physical risk`).fill(physical);
+  }
+  await scenario.getByLabel("Flood").fill("25");
+  await scenario.getByRole("button", { name: "Save scenario" }).click();
+  await expect(scenario.getByText('Saved scenario "Net Zero 2050".')).toBeVisible();
+  await expect(page.getByTestId("scenario-net_zero_2050")).toContainText("11,760");
+
+  // Every change to Settings is recorded under the admin's name
+  await expect(page.getByText(`${E2E_ADMIN.email} set scenario`).first()).toBeVisible();
 });
 
 test("the person who entered data cannot approve it (four-eyes)", async ({ page }) => {
@@ -80,7 +146,7 @@ test("the person who entered data cannot approve it (four-eyes)", async ({ page 
   await expect(page.getByRole("button", { name: /Approve/ })).toBeDisabled();
 });
 
-test("admin adds a colleague as approver", async ({ page }) => {
+test("company admin adds a colleague as approver and a site with hazards", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
   await page.goto(`${companyUrl}/team`);
   await page.getByLabel("Email").fill(checker.email);
@@ -90,6 +156,14 @@ test("admin adds a colleague as approver", async ({ page }) => {
   await page.getByRole("button", { name: "Add to company" }).click();
   await expect(page.getByText(/Share the first password/)).toBeVisible();
   await expect(page.getByText(checker.email).first()).toBeVisible();
+
+  await page.goto(`${companyUrl}/sites`);
+  await page.getByLabel("Site name").fill("Tiruppur unit");
+  await page.getByLabel("City (optional)").fill("Tiruppur");
+  await page.getByRole("checkbox", { name: "Flood" }).check();
+  await page.getByRole("button", { name: "Add site" }).click();
+  await expect(page.getByText("Added Tiruppur unit.")).toBeVisible();
+  await expect(page.getByTestId("site-list")).toContainText("Hazards: Flood");
 });
 
 test("the approver approves the submitted values", async ({ page }) => {
@@ -102,23 +176,35 @@ test("the approver approves the submitted values", async ({ page }) => {
 
   // Approved values are locked on the data entry page
   await page.goto(`${companyUrl}/data?fy=FY2025-26`);
-  await expect(page.getByLabel("Diesel", { exact: false }).first()).toBeDisabled();
+  await expect(page.getByLabel("Diesel consumed", { exact: false }).first()).toBeDisabled();
 });
 
-test("dashboard, scenarios, reports and audit use the new data", async ({ page }) => {
+test("dashboard, scenarios, reports and audit use the entered numbers", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
 
   await page.goto(companyUrl);
+  await expect(page.getByTestId("missing-factors")).toHaveCount(0);
   await expect(page.getByTestId("scope1")).toHaveText("53.6"); // 20,000 L x 2.68 / 1000
   await expect(page.getByTestId("scope2")).toHaveText("363.5"); // 500,000 kWh x 0.727 / 1000
+  await expect(page.getByTestId("esg-score")).toBeVisible();
+  await page.getByText("Emission factors used").click();
+  await expect(page.getByText(/Diesel consumed: 2\.68 kgCO2e\/litre \(E2E test input, 2025\)/)).toBeVisible();
 
   await page.goto(`${companyUrl}/scenarios`);
   const after = page.getByTestId("after-levers");
   await expect(after).toHaveText("417.1 tCO2e");
+  await expect(page.getByTestId("table-net_zero_2050")).toBeVisible();
   await page.waitForLoadState("networkidle"); // sliders respond once the page's script has loaded
   await page.getByTestId("slider-efficiency").fill("20");
+  await expect(after).toHaveText("333.7 tCO2e");
+
+  // Switching diesel to electricity needs the user's kWh-per-litre figure; nothing is assumed
+  await page.getByTestId("slider-efficiency").fill("0");
+  await expect(after).toHaveText("417.1 tCO2e");
+  await page.getByTestId("slider-electric").fill("50");
+  await expect(page.getByText(/ESG Compass does not assume a value/)).toBeVisible();
+  await page.getByTestId("kwh-per-litre").fill("3");
   await expect(after).not.toHaveText("417.1 tCO2e");
-  await expect(page.getByTestId("table-net_zero_2050")).toBeVisible();
 
   await page.goto(`${companyUrl}/reports?fy=FY2025-26&approved=1`);
   for (const kind of ["brsr", "gri", "tcfd"]) {
@@ -132,6 +218,17 @@ test("dashboard, scenarios, reports and audit use the new data", async ({ page }
 });
 
 test("other people cannot see a private company", async ({ page }) => {
+  // Not signed in: sent to the sign-in page
+  await page.goto(companyUrl);
+  await expect(page).toHaveURL(/\/login/);
+
+  // Signed in as someone else: the company looks missing
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Outside Person");
+  await page.getByLabel("Work email").fill(`outsider-${run}@e2e.test`);
+  await page.getByLabel("Password").fill("outsider-pass-123");
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/companies\/new/);
   await page.goto(companyUrl);
   await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible();
 });

@@ -1,10 +1,11 @@
 {
- "company": "Deccan Auto Components Ltd (demo)",
+ "company": "Test Components Ltd",
  "fy": "FY2025-26",
  "years_available": [
   "FY2024-25",
   "FY2025-26"
  ],
+ "values_entered": 24,
  "score": {
   "overall": 66.6,
   "band": "Strong",
@@ -55,7 +56,9 @@
     "missing_data": false,
     "action": "Plan structured skill and ESG awareness training for all employees."
    }
-  ]
+  ],
+  "configured": true,
+  "message": null
  },
  "emissions": {
   "scope1_tco2e": 829.4,
@@ -65,8 +68,9 @@
   "intensity_t_per_inr_crore": 15.368,
   "intensity_t_per_employee": 5.572,
   "renewable_share_pct": 22.6,
-  "method": "GHG Protocol; total uses market-based Scope 2",
-  "scope2_market_note": "Market-based Scope 2 counts renewable electricity at zero only when it is backed by valid instruments (RECs, green tariff or PPA). Remaining grid electricity uses the CEA grid-average factor because India has no published residual-mix factor (GHG Protocol Scope 2 Guidance)."
+  "complete": true,
+  "missing_factors": [],
+  "method": "GHG Protocol; total uses market-based Scope 2"
  },
  "emissions_yoy_pct": -9.7,
  "quality": {
@@ -76,9 +80,9 @@
   "ready_to_report": true
  },
  "framework_coverage": {
-  "BRSR": 89.7,
-  "BRSR_CORE": 87.0,
-  "GRI": 90.0,
+  "BRSR": 79.3,
+  "BRSR_CORE": 73.9,
+  "GRI": 80.0,
   "TCFD_IFRS_S2": 80.0
  }
 }

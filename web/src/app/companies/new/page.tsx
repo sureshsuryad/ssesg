@@ -2,13 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { ApiProblem } from "@/components/ApiProblem";
+import { api } from "@/lib/api";
+import { fetchOr } from "@/lib/companyContext";
 import { getToken } from "@/lib/session";
 
 import { NewCompanyForm } from "./NewCompanyForm";
 
 async function Gate() {
   if (!(await getToken())) redirect("/login?next=/companies/new");
-  return <NewCompanyForm />;
+  const settings = await fetchOr(() => api.settings());
+  if ("problem" in settings) return <ApiProblem message={settings.problem} />;
+  return <NewCompanyForm sectors={Object.keys(settings.data.sectors).sort()} />;
 }
 
 export default function NewCompanyPage() {

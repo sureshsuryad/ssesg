@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 
 import { Card } from "@/components/Card";
-import { SCENARIO_COLORS, ScenarioCostChart } from "@/components/ScenarioCostChart";
+import { ScenarioCostChart, scenarioColor } from "@/components/ScenarioCostChart";
 import { formatInrCrore, formatNumber, formatPct } from "@/lib/format";
 import type { ScenarioResult } from "@/lib/schemas";
 
@@ -66,6 +66,7 @@ export function ScenarioExplorer({
     renewableSharePct: null,
     efficiencyGainPct: 0,
     fuelToElectricPct: 0,
+    kwhPerLitreReplaced: null,
   });
   const [result, setResult] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -75,6 +76,10 @@ export function ScenarioExplorer({
   useEffect(() => {
     if (first.current) {
       first.current = false;
+      return;
+    }
+    if (levers.fuelToElectricPct > 0 && !levers.kwhPerLitreReplaced) {
+      // The API needs this number to move diesel to electricity; it never assumes one.
       return;
     }
     const timer = setTimeout(() => {
@@ -104,7 +109,7 @@ export function ScenarioExplorer({
         <div className="space-y-5">
           <Slider
             label="Yearly reduction"
-            help={`Cut Scope 1 and 2 by this much every year from ${result.base_year}.`}
+            help={`Cut Scope 1 and 2 by this much every year after ${result.base_fy}.`}
             value={levers.annualReductionPct}
             min={0}
             max={20}
@@ -138,11 +143,41 @@ export function ScenarioExplorer({
             onChange={(v) => set({ fuelToElectricPct: v })}
             testId="slider-electric"
           />
+          {levers.fuelToElectricPct > 0 && (
+            <label className="block text-sm">
+              <span className="font-medium text-gray-900">Electricity per litre of diesel replaced (kWh)</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0.1}
+                max={100}
+                step={0.1}
+                value={levers.kwhPerLitreReplaced ?? ""}
+                onChange={(e) => {
+                  const v = e.target.valueAsNumber;
+                  set({ kwhPerLitreReplaced: Number.isFinite(v) && v > 0 ? v : null });
+                }}
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2"
+                data-testid="kwh-per-litre"
+              />
+              <span className="block text-xs text-gray-500">
+                {levers.kwhPerLitreReplaced
+                  ? "From your equipment supplier or energy audit."
+                  : "Enter this to see the effect of switching. Take it from your equipment supplier or energy audit; ESG Compass does not assume a value."}
+              </span>
+            </label>
+          )}
           <button
             type="button"
             className="text-sm text-emerald-700 hover:underline"
             onClick={() =>
-              setLevers({ annualReductionPct: 0, renewableSharePct: null, efficiencyGainPct: 0, fuelToElectricPct: 0 })
+              setLevers({
+                annualReductionPct: 0,
+                renewableSharePct: null,
+                efficiencyGainPct: 0,
+                fuelToElectricPct: 0,
+                kwhPerLitreReplaced: null,
+              })
             }
           >
             Reset levers
@@ -172,20 +207,17 @@ export function ScenarioExplorer({
             </div>
           </dl>
           <p className="mt-3 text-xs text-gray-500">
-            {pending ? "Recalculating…" : result.note} Physical-risk multiplier from site hazards:{" "}
-            {formatNumber(result.physical_risk_multiplier, 2)}×.
+            {pending ? "Recalculating…" : result.note} Physical-risk costs include the hazard uplifts of your sites.
           </p>
           {error && (
             <p role="alert" className="mt-3 rounded-md bg-red-50 p-3 text-sm text-red-800">
               {error}
             </p>
           )}
-          {entries.some(([, s]) => s.verify_inputs) && (
-            <p className="mt-3 rounded-md bg-amber-50 p-3 text-xs text-amber-900">
-              <span aria-hidden="true">! </span>Starter value – verify: carbon prices and grid paths are illustrative
-              until replaced with NGFS Scenario Explorer data.
-            </p>
-          )}
+          <p className="mt-3 text-xs text-gray-500">
+            Scenario inputs from Settings:{" "}
+            {entries.map(([, s]) => `${s.label} (${s.source ?? "no source given"})`).join("; ")}.
+          </p>
         </Card>
 
         <Card title="Total climate cost per year (INR crore): carbon cost + physical risk">
@@ -205,7 +237,7 @@ export function ScenarioExplorer({
                       <span
                         aria-hidden="true"
                         className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
-                        style={{ background: SCENARIO_COLORS[key] ?? "#666666" }}
+                        style={{ background: scenarioColor(key, entries.map(([k]) => k)) }}
                       />
                       Year
                     </th>

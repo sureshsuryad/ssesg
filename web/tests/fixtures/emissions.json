@@ -6,48 +6,53 @@
  "intensity_t_per_inr_crore": 19.239,
  "intensity_t_per_employee": 6.517,
  "renewable_share_pct": 10.9,
+ "complete": true,
+ "missing_factors": [],
  "lines": [
   {
-   "metric": "E_DIESEL_L",
-   "quantity": 310000.0,
-   "factor": 2.68,
-   "factor_unit": "kgCO2e/litre",
-   "scope": 1,
-   "tco2e": 830.8,
-   "source": "IPCC 2006 defaults / India GHG Program - confirm latest",
-   "verify": true
-  },
-  {
-   "metric": "E_LPG_KG",
-   "quantity": 42000.0,
-   "factor": 2.98,
-   "factor_unit": "kgCO2e/kg",
-   "scope": 1,
-   "tco2e": 125.16,
-   "source": "IPCC 2006 defaults / India GHG Program - confirm latest",
-   "verify": true
-  },
-  {
    "metric": "E_ELEC_GRID_KWH",
+   "label": "Grid electricity purchased",
    "quantity": 9800000.0,
    "factor": 0.727,
    "factor_unit": "kgCO2e/kWh",
    "scope": 2,
    "tco2e": 7124.6,
-   "source": "CEA CO2 Baseline Database for the Indian Power Sector - use latest version",
-   "verify": true
+   "source": "test input",
+   "factor_year": 2025
   },
   {
    "metric": "E_ELEC_RE_KWH",
+   "label": "Renewable electricity (purchased or on-site)",
    "quantity": 1200000.0,
    "factor": 0.0,
    "factor_unit": "kgCO2e/kWh",
    "scope": 2,
    "tco2e": 0.0,
-   "source": "Renewable electricity with valid certificates / PPA (market-based)",
-   "verify": false
+   "source": "test input",
+   "factor_year": 2025
+  },
+  {
+   "metric": "E_DIESEL_L",
+   "label": "Diesel consumed",
+   "quantity": 310000.0,
+   "factor": 2.68,
+   "factor_unit": "kgCO2e/litre",
+   "scope": 1,
+   "tco2e": 830.8,
+   "source": "test input",
+   "factor_year": 2025
+  },
+  {
+   "metric": "E_LPG_KG",
+   "label": "LPG consumed",
+   "quantity": 42000.0,
+   "factor": 2.98,
+   "factor_unit": "kgCO2e/kg",
+   "scope": 1,
+   "tco2e": 125.16,
+   "source": "test input",
+   "factor_year": 2025
   }
  ],
- "method": "GHG Protocol; total uses market-based Scope 2",
- "scope2_market_note": "Market-based Scope 2 counts renewable electricity at zero only when it is backed by valid instruments (RECs, green tariff or PPA). Remaining grid electricity uses the CEA grid-average factor because India has no published residual-mix factor (GHG Protocol Scope 2 Guidance)."
+ "method": "GHG Protocol; total uses market-based Scope 2"
 }

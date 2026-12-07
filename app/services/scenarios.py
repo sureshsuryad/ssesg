@@ -1,32 +1,42 @@
 """Climate scenario analysis (TCFD / IFRS S2 style) and what-if levers.
 
-Transition risk: carbon cost = projected Scope 1+2 x carbon price.
-Physical risk: simple cost as % of revenue, scaled up when sites carry hazard tags.
-What-if levers (idea from Microsoft what-if analysis and Watershed reduction modelling):
-  renewable_share_pct, efficiency_gain_pct, fuel_to_electric_pct.
+Every scenario input is entered by the user in Settings:
+  carbon_price_inr_per_t, grid_factor_change_pct, physical_risk_pct_revenue (per year),
+  and optional hazard_uplift_pct per site hazard.
+Transition cost = projected Scope 1+2 x carbon price.
+Physical cost   = revenue x physical-risk % x (1 + sum of hazard uplifts of all sites).
 """
-from app.reference import emission_factors, scenarios as scenario_data
+from app.reference import emission_factors, scenarios as scenario_settings
 from app.services import emissions
 
-HAZARD_MULTIPLIER = {"flood": 0.25, "heat": 0.15, "water_stress": 0.2, "cyclone": 0.25}
+
+class ScenarioError(ValueError):
+    pass
+
+
+def fy_end_year(fy: str) -> int:
+    """FY2025-26 -> 2026"""
+    return int(fy[2:6]) + 1
 
 
 def apply_levers(values: dict[str, float], levers: dict | None) -> dict[str, float]:
-    """Return a copy of the activity data with reduction levers applied."""
+    """Copy of the activity data with reduction levers applied. All lever numbers come from the user."""
     if not levers:
         return dict(values)
     v = dict(values)
-    eff = levers.get("efficiency_gain_pct", 0) / 100
+    eff = (levers.get("efficiency_gain_pct") or 0) / 100
     for code in ("E_ELEC_GRID_KWH", "E_ELEC_RE_KWH", "E_DIESEL_L", "E_PETROL_L", "E_LPG_KG", "E_NG_M3", "E_COAL_T"):
         if code in v:
             v[code] *= (1 - eff)
 
-    # Switch part of fuel use to electricity (approx. 3 kWh electric replaces 1 litre diesel in boilers/vehicles)
-    shift = levers.get("fuel_to_electric_pct", 0) / 100
+    shift = (levers.get("fuel_to_electric_pct") or 0) / 100
     if shift and "E_DIESEL_L" in v:
+        kwh_per_l = levers.get("kwh_per_litre_replaced")
+        if not kwh_per_l:
+            raise ScenarioError("Enter kwh_per_litre_replaced (electricity needed per litre of diesel replaced)")
         moved = v["E_DIESEL_L"] * shift
         v["E_DIESEL_L"] -= moved
-        v["E_ELEC_GRID_KWH"] = v.get("E_ELEC_GRID_KWH", 0) + moved * 3.0
+        v["E_ELEC_GRID_KWH"] = v.get("E_ELEC_GRID_KWH", 0) + moved * kwh_per_l
 
     target_re = levers.get("renewable_share_pct")
     if target_re is not None:
@@ -36,89 +46,73 @@ def apply_levers(values: dict[str, float], levers: dict | None) -> dict[str, flo
     return v
 
 
-def fy_end_year(fy: str) -> int:
-    """FY2025-26 ends in March 2026, so its data describes the year 2026."""
-    return int(fy[2:6]) + 1
-
-
-def hazard_factor(site_hazards: list[list[str]] | None) -> float:
-    """Physical-risk multiplier for the company: the AVERAGE uplift across its sites.
-
-    Averaging (not summing) means adding a low-risk site lowers the multiplier and adding
-    sites never inflates it on its own. Without site data the multiplier is 1.
-    """
-    sites = site_hazards or []
-    if not sites:
-        return 1.0
-    uplifts = [sum(HAZARD_MULTIPLIER.get(h, 0) for h in set(hazards)) for hazards in sites]
-    return 1 + sum(uplifts) / len(uplifts)
-
-
-def run(values: dict[str, float], annual_reduction_pct: float = 0.0, levers: dict | None = None,
-        site_hazards: list[list[str]] | None = None, fy: str = "FY2024-25") -> dict:
-    """Project emissions and climate costs. `fy` is the year of the data; reductions compound from its end."""
-    data = scenario_data()
-    fx = data["usd_to_inr"]
-    factors = emission_factors()
+def run(values: dict[str, float], fy: str, annual_reduction_pct: float = 0.0, levers: dict | None = None,
+        site_hazards: list[list[str]] | None = None, scenario_cfg: dict | None = None,
+        factors: dict | None = None) -> dict:
+    cfg = scenario_settings() if scenario_cfg is None else scenario_cfg
+    if not cfg:
+        raise ScenarioError("No scenarios yet. Add at least one scenario in Settings.")
+    factors = emission_factors() if factors is None else factors
+    base = emissions.calculate(values, factors)
+    if not base["complete"]:
+        names = ", ".join(m["label"] for m in base["missing_factors"])
+        raise ScenarioError(f"Add emission factors in Settings first: {names}")
     adjusted = apply_levers(values, levers)
-
-    base = emissions.calculate(values)
-    after_levers = emissions.calculate(adjusted)
+    after = emissions.calculate(adjusted, factors)
+    grid_factor = factors.get("E_ELEC_GRID_KWH", {}).get("value", 0)
+    re_factor = factors.get("E_ELEC_RE_KWH", {}).get("value", 0)
     revenue = values.get("F_REVENUE_INR") or 0
     ebitda = values.get("F_EBITDA_INR") or 0
-
     base_year = fy_end_year(fy)
-    physical_factor = hazard_factor(site_hazards)
 
     results = {}
-    for key, sc in data["scenarios"].items():
+    for key, sc in cfg.items():
+        uplift = 0.0
+        for hazards in site_hazards or []:
+            uplift += sum(sc.get("hazard_uplift_pct", {}).get(h, 0) for h in hazards) / 100
         rows = []
-        for year in data["years"]:
-            y = str(year)
-            years_out = max(year - base_year, 0)
-            decay = (1 - annual_reduction_pct / 100) ** years_out
-            # Scope 1 follows the company's own reduction path; Scope 2 also falls as the grid decarbonises.
-            grid_change = 1 + sc["grid_factor_change_pct"][y] / 100
-            s1 = after_levers["scope1_tco2e"] * decay
-            grid_kwh = adjusted.get("E_ELEC_GRID_KWH", 0)
-            s2 = grid_kwh * factors["E_ELEC_GRID_KWH"]["value"] * grid_change / 1000 * decay
+        for y in sorted(sc["carbon_price_inr_per_t"], key=int):
+            year = int(y)
+            decay = (1 - annual_reduction_pct / 100) ** max(year - base_year, 0)
+            grid_change = 1 + sc["grid_factor_change_pct"].get(y, 0) / 100
+            s1 = after["scope1_tco2e"] * decay
+            s2 = (adjusted.get("E_ELEC_GRID_KWH", 0) * grid_factor * grid_change +
+                  adjusted.get("E_ELEC_RE_KWH", 0) * re_factor) / 1000 * decay
             total = s1 + s2
-            price_inr = sc["carbon_price_usd"][y] * fx
-            carbon_cost = total * price_inr
-            physical = revenue * sc["physical_risk_cost_pct_revenue"][y] / 100 * physical_factor
-            bau_total = base["scope1_tco2e"] + base["scope2_market_tco2e"] * grid_change
+            price = sc["carbon_price_inr_per_t"][y]
+            carbon_cost = total * price
+            physical = revenue * sc["physical_risk_pct_revenue"].get(y, 0) / 100 * (1 + uplift)
+            no_action = base["scope1_tco2e"] + (values.get("E_ELEC_GRID_KWH", 0) * grid_factor * grid_change +
+                                                values.get("E_ELEC_RE_KWH", 0) * re_factor) / 1000
             rows.append({
                 "year": year,
                 "emissions_tco2e": round(total, 1),
-                "carbon_price_inr_per_t": round(price_inr),
+                "carbon_price_inr_per_t": price,
                 "carbon_cost_inr": round(carbon_cost),
                 "physical_risk_cost_inr": round(physical),
                 "total_climate_cost_inr": round(carbon_cost + physical),
                 "pct_of_ebitda": round((carbon_cost + physical) / ebitda * 100, 2) if ebitda else None,
-                "saving_vs_no_action_inr": round(max(bau_total - total, 0) * price_inr),
+                "saving_vs_no_action_inr": round(max(no_action - total, 0) * price),
             })
-        results[key] = {"label": sc["label"], "type": sc["type"], "rows": rows, "verify_inputs": sc.get("verify", False)}
+        results[key] = {"label": sc["label"], "source": sc.get("source"), "rows": rows}
 
-    worst = max(results.items(), key=lambda kv: kv[1]["rows"][0]["total_climate_cost_inr"])
+    first = {k: v["rows"][0] for k, v in results.items() if v["rows"]}
+    worst_key = max(first, key=lambda k: first[k]["total_climate_cost_inr"])
+    w = first[worst_key]
     return {
+        "base_fy": fy,
         "base_year_emissions_tco2e": base["total_tco2e"],
-        "after_levers_tco2e": after_levers["total_tco2e"],
+        "after_levers_tco2e": after["total_tco2e"],
         "levers": levers or {},
         "annual_reduction_pct": annual_reduction_pct,
-        "base_year": base_year,
-        "physical_risk_multiplier": round(physical_factor, 3),
         "scenarios": results,
-        "headline": (f"Highest near-term exposure: {worst[1]['label']} - about INR "
-                     f"{worst[1]['rows'][0]['total_climate_cost_inr'] / 1e7:,.2f} crore a year by 2030."),
-        "note": "Scenario inputs are illustrative until replaced with NGFS data. Not a forecast.",
+        "headline": (f"Highest near-term exposure: {results[worst_key]['label']} - about INR "
+                     f"{w['total_climate_cost_inr'] / 1e7:,.2f} crore in {w['year']}."),
+        "note": "Results follow the scenario inputs entered in Settings. Not a forecast.",
     }
 
 
 def net_zero_pathway(base_tco2e: float, base_year: int, target_year: int, reduction_pct: float) -> list[dict]:
-    """Straight-line pathway from the base year to the target (for target tracking charts)."""
-    steps = target_year - base_year
-    out = []
-    for i in range(steps + 1):
-        out.append({"year": base_year + i,
-                    "target_tco2e": round(base_tco2e * (1 - reduction_pct / 100 * i / steps), 1)})
-    return out
+    steps = max(target_year - base_year, 1)
+    return [{"year": base_year + i, "target_tco2e": round(base_tco2e * (1 - reduction_pct / 100 * i / steps), 1)}
+            for i in range(steps + 1)]

@@ -1,6 +1,6 @@
 """Turns stored MetricValue rows into one number per metric for a company and year.
 
-Rule (Envizi-style roll-up): a company-level value wins; otherwise additive metrics
+Roll-up rule: a company-level value wins; otherwise additive metrics
 (energy, water, waste, people counts, money) are summed across sites and
 non-additive ones (%, rates, ratios, yes/no) are averaged.
 """

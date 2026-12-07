@@ -20,7 +20,9 @@ def dashboard(fy: str, approved_only: bool = False, company: Company = Depends(g
         yoy = round((em["total_tco2e"] - prev["total_tco2e"]) / prev["total_tco2e"] * 100, 1)
     return {
         "company": ctx["company"], "fy": fy, "years_available": aggregate.available_years(db, company.id),
-        "score": {k: ctx["score"][k] for k in ("overall", "band", "pillars", "kpi_coverage_pct", "top_gaps")},
+        "values_entered": len(ctx["values"]),
+        "score": {k: ctx["score"].get(k) for k in ("overall", "band", "pillars", "kpi_coverage_pct", "top_gaps",
+                                                   "configured", "message")},
         "emissions": {k: v for k, v in em.items() if k != "lines"}, "emissions_yoy_pct": yoy,
         "quality": {k: ctx["quality"][k] for k in ("completeness_pct", "errors", "warnings", "ready_to_report")},
         "framework_coverage": {k: v["coverage_pct"] for k, v in ctx["frameworks"].items()},

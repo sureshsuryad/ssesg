@@ -11,6 +11,7 @@ const TABS = [
   { href: "/reports", label: "Reports" },
   { href: "/assistant", label: "AI assistant" },
   { href: "/suppliers", label: "Suppliers" },
+  { href: "/sites", label: "Sites" },
   { href: "/team", label: "Team" },
   { href: "/audit", label: "Audit trail" },
 ];

@@ -35,7 +35,7 @@ describe("formatPct and formatInrCrore", () => {
 });
 
 describe("year-on-year change", () => {
-  it("matches the backend's -9.7% for the demo company", () => {
+  it("matches the backend's -9.7% for its test company", () => {
     // 8,080.56 -> 7,299.7 tCO2e (FY2024-25 -> FY2025-26)
     expect(describeChange(percentChange(7299.7, 8080.56))).toEqual({
       text: "9.7% lower",
@@ -55,5 +55,15 @@ describe("frameworkLabel", () => {
     expect(frameworkLabel("BRSR_CORE")).toBe("BRSR Core");
     expect(frameworkLabel("TCFD_IFRS_S2")).toBe("TCFD / IFRS S2");
     expect(frameworkLabel("NEW_THING")).toBe("NEW THING");
+  });
+});
+
+describe("reference values", () => {
+  it("shows a factor exactly as entered, without padding", async () => {
+    const { formatFactor } = await import("@/lib/format");
+    expect(formatFactor(2.68)).toBe("2.68");
+    expect(formatFactor(0.727)).toBe("0.727");
+    expect(formatFactor(1850)).toBe("1,850");
+    expect(formatFactor(null)).toBe(NOT_REPORTED);
   });
 });

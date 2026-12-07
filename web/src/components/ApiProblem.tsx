@@ -9,7 +9,7 @@ export function ApiProblem({ message }: { message: string }) {
         {message}
       </p>
       <p className="mt-3 text-sm text-red-700">
-        Refresh the page to try again. The demo server can take up to a minute to wake up.
+        Refresh the page to try again. The server can take up to a minute to wake up after a quiet spell.
       </p>
     </div>
   );

@@ -1,5 +1,4 @@
-"""AI agents (ideas from Persefoni Copilot / Data Agent, Workiva Disclosure Agent,
-Microsoft document Q&A, Watershed AI review).
+"""AI agents: copilot, data extraction, disclosure drafting, claim checker.
 
 Every agent:
 - is grounded ONLY in the company's own computed data (passed as JSON context),
@@ -54,9 +53,16 @@ def copilot(question: str, context: dict) -> dict:
 
 def _offline_copilot(q: str, ctx: dict) -> str:
     em, sc, qa = ctx["emissions"], ctx["score"], ctx["quality"]
+    if not ctx["values"]:
+        return f"No data has been entered for {ctx['fy']} yet. Enter it on the Data entry screen."
     if any(w in q for w in ("scope", "emission", "carbon", "ghg")):
+        if em["missing_factors"]:
+            return ("Emissions are incomplete. Enter emission factors in Settings for: "
+                    + ", ".join(m["label"] for m in em["missing_factors"]) + ".")
         return (f"Scope 1 is {em['scope1_tco2e']:,} tCO2e and Scope 2 (market-based) is {em['scope2_market_tco2e']:,} tCO2e, "
                 f"total {em['total_tco2e']:,} tCO2e. Intensity is {em['intensity_t_per_inr_crore']} tCO2e per INR crore.")
+    if not sc["configured"]:
+        return sc["message"]
     if any(w in q for w in ("improve", "gap", "action", "increase")):
         lines = [f"{i + 1}. {g['label']}: {g['action']} (+{g['potential_points']} points)" for i, g in enumerate(sc["top_gaps"])]
         return "Top actions to raise the score:\n" + "\n".join(lines)
@@ -137,8 +143,9 @@ def draft(section: str, context: dict, tone: str = "formal") -> dict:
         f"{SECTIONS[section]}.\n\n"
         f"In {context['fy']}, {context['company']} reported Scope 1 emissions of {em['scope1_tco2e']:,} tCO2e and "
         f"Scope 2 (market-based) emissions of {em['scope2_market_tco2e']:,} tCO2e. Renewable electricity made up "
-        f"{em['renewable_share_pct']}% of electricity use. The company's ESG Compass score is {sc['overall']} "
-        f"({sc['band']}).\n\n[TO CONFIRM: board oversight process, responsible committee, and frequency of review.]"
+        f"{em['renewable_share_pct']}% of electricity use."
+        + (f" The company's ESG Compass score is {sc['overall']} ({sc['band']})." if sc.get("overall") is not None else "")
+        + "\n\n[TO CONFIRM: board oversight process, responsible committee, and frequency of review.]"
     )
     return {"mode": "offline", "section": section, "text": text}
 

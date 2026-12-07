@@ -3,12 +3,6 @@ import { Suspense } from "react";
 
 import { LoginForm } from "./LoginForm";
 
-const DEMO_PASSWORD = "esg-demo-2026";
-const DEMO_ACCOUNTS = [
-  { email: "entry@esgcompass.demo", role: "Data entry: types in and submits data" },
-  { email: "approver@esgcompass.demo", role: "Approver: approves or rejects submitted data" },
-];
-
 async function Form({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" ? sp.next : undefined;
@@ -40,26 +34,6 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           </Link>
         </p>
       </div>
-      <section className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950">
-        <h2 className="font-semibold">Try the demo company</h2>
-        <p className="mt-1">
-          These shared sign-ins can only change the sample company. Password for both:{" "}
-          <code className="rounded bg-white px-1">{DEMO_PASSWORD}</code>
-        </p>
-        <ul className="mt-3 space-y-2">
-          {DEMO_ACCOUNTS.map((a) => (
-            <li key={a.email}>
-              <Link
-                href={`/login?email=${encodeURIComponent(a.email)}`}
-                className="font-medium text-emerald-800 underline"
-              >
-                {a.email}
-              </Link>
-              <span className="block text-emerald-900/80">{a.role}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }

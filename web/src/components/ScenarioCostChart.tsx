@@ -14,14 +14,15 @@ import {
 
 import { formatNumber } from "@/lib/format";
 
-// Categorical slots 1-3 of the validated chart palette (light mode). Fixed per scenario key,
-// so a scenario keeps its colour whatever the order the API returns them in.
-export const SCENARIO_COLORS: Record<string, string> = {
-  net_zero_2050: "#257de0",
-  delayed_transition: "#f47230",
-  current_policies: "#00b894",
-};
+// Categorical slots 1-3 of the validated chart palette (light mode). Scenarios are named in Settings,
+// so each one gets its slot from the sorted list of names: it keeps its colour whatever order the API
+// returns them in. A 4th or later scenario is drawn in grey; the legend and tables still name it.
+const PALETTE = ["#257de0", "#f47230", "#00b894"];
 const FALLBACK = "#666666";
+
+export function scenarioColor(key: string, allKeys: string[]): string {
+  return PALETTE[[...allKeys].sort().indexOf(key)] ?? FALLBACK;
+}
 const INK_SECONDARY = "#666666";
 const GRID = "#e7e7e7";
 const AXIS = "#c2c2c2";
@@ -39,6 +40,7 @@ export function ScenarioCostChart({ series }: { series: CostSeries[] }) {
     return row;
   });
   const last = years[years.length - 1];
+  const keys = series.map((s) => s.key);
 
   return (
     <div
@@ -81,9 +83,9 @@ export function ScenarioCostChart({ series }: { series: CostSeries[] }) {
             <Line
               key={s.key}
               dataKey={s.key}
-              stroke={SCENARIO_COLORS[s.key] ?? FALLBACK}
+              stroke={scenarioColor(s.key, keys)}
               strokeWidth={2}
-              dot={{ r: 4, strokeWidth: 2, stroke: "#ffffff", fill: SCENARIO_COLORS[s.key] ?? FALLBACK }}
+              dot={{ r: 4, strokeWidth: 2, stroke: "#ffffff", fill: scenarioColor(s.key, keys) }}
               activeDot={{ r: 6 }}
               isAnimationActive={false}
             >

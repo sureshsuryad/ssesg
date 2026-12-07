@@ -1,0 +1,83 @@
+{
+ "base_fy": "FY2025-26",
+ "base_year_emissions_tco2e": 7299.7,
+ "after_levers_tco2e": 7299.7,
+ "levers": {},
+ "annual_reduction_pct": 0,
+ "scenarios": {
+  "orderly": {
+   "label": "Orderly transition",
+   "source": "test input",
+   "rows": [
+    {
+     "year": 2030,
+     "emissions_tco2e": 5358.6,
+     "carbon_price_inr_per_t": 11760.0,
+     "carbon_cost_inr": 63017254,
+     "physical_risk_cost_inr": 10925000,
+     "total_climate_cost_inr": 73942254,
+     "pct_of_ebitda": 12.12,
+     "saving_vs_no_action_inr": 0
+    },
+    {
+     "year": 2040,
+     "emissions_tco2e": 3094.0,
+     "carbon_price_inr_per_t": 21840.0,
+     "carbon_cost_inr": 67573069,
+     "physical_risk_cost_inr": 16387500,
+     "total_climate_cost_inr": 83960569,
+     "pct_of_ebitda": 13.76,
+     "saving_vs_no_action_inr": 0
+    },
+    {
+     "year": 2050,
+     "emissions_tco2e": 1476.4,
+     "carbon_price_inr_per_t": 33600.0,
+     "carbon_cost_inr": 49608048,
+     "physical_risk_cost_inr": 21850000,
+     "total_climate_cost_inr": 71458048,
+     "pct_of_ebitda": 11.71,
+     "saving_vs_no_action_inr": 0
+    }
+   ]
+  },
+  "hot_house": {
+   "label": "Current policies",
+   "source": "test input",
+   "rows": [
+    {
+     "year": 2030,
+     "emissions_tco2e": 6976.2,
+     "carbon_price_inr_per_t": 420.0,
+     "carbon_cost_inr": 2929998,
+     "physical_risk_cost_inr": 19000000,
+     "total_climate_cost_inr": 21929998,
+     "pct_of_ebitda": 3.6,
+     "saving_vs_no_action_inr": 0
+    },
+    {
+     "year": 2040,
+     "emissions_tco2e": 6329.2,
+     "carbon_price_inr_per_t": 672.0,
+     "carbon_cost_inr": 4253192,
+     "physical_risk_cost_inr": 47500000,
+     "total_climate_cost_inr": 51753192,
+     "pct_of_ebitda": 8.48,
+     "saving_vs_no_action_inr": 0
+    },
+    {
+     "year": 2050,
+     "emissions_tco2e": 5682.1,
+     "carbon_price_inr_per_t": 840.0,
+     "carbon_cost_inr": 4772985,
+     "physical_risk_cost_inr": 95000000,
+     "total_climate_cost_inr": 99772985,
+     "pct_of_ebitda": 16.36,
+     "saving_vs_no_action_inr": 0
+    }
+   ]
+  }
+ },
+ "headline": "Highest near-term exposure: Orderly transition - about INR 7.39 crore in 2030.",
+ "note": "Results follow the scenario inputs entered in Settings. Not a forecast."
+}

@@ -109,3 +109,8 @@ export function defaultYear(existing: string[], today: Date = new Date()): strin
   const start = Number(fyOf(today).slice(2, 6)) - 1;
   return `FY${start}-${String(start + 1).slice(-2)}`;
 }
+
+/** A reference value (e.g. an emission factor) exactly as entered: 2.68, 0.727, 1,850. */
+export function formatFactor(value: number | null | undefined): string {
+  return value == null ? NOT_REPORTED : value.toLocaleString("en-IN", { maximumFractionDigits: 6 });
+}

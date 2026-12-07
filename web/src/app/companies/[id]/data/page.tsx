@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { ApiProblem } from "@/components/ApiProblem";
-import { CompanyHeader, SignInHint } from "@/components/CompanyHeader";
+import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { YearTabs } from "@/components/YearTabs";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
@@ -38,7 +38,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/companies/[id]
         </div>
         {!canEdit && (
           <div className="mt-4">
-            <SignInHint ctx={ctx} need="Entering data needs the data entry role or higher." />
+            <RoleHint ctx={ctx} need="Entering data needs the data entry role or higher." />
           </div>
         )}
         <div className="mt-6">

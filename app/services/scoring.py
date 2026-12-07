@@ -1,13 +1,14 @@
 """ESG score engine: 0-100 overall, E/S/G pillars, completeness and ranked gaps.
 
-Method (transparent so clients and raters can follow it):
+All numbers (worst/best benchmark and weight per KPI, pillar weights) come from the
+sector settings the user entered. Method:
 1. Compute KPIs from raw data.
-2. Normalise each KPI to 0-100 between a 'worst' and 'best' benchmark (linear, clipped).
-3. Pillar score = weighted average of the KPIs that have data (weights re-scaled).
+2. Normalise each KPI to 0-100 between the user's 'worst' and 'best' values (linear, clipped).
+3. Pillar score = weighted average of the KPIs that have data and a benchmark.
 4. Overall = sector-weighted average of pillars.
-5. A data-completeness penalty is reported separately, never hidden inside the score.
+5. Gaps ranked by the overall points each KPI would add if it reached 'best'.
 """
-from app.reference import benchmarks
+from app.reference import kpis as kpi_defs, sectors as sector_settings
 from app.services import emissions
 
 
@@ -15,10 +16,10 @@ def _pct(a, b):
     return a / b * 100 if (a is not None and b) else None
 
 
-def compute_kpis(values: dict[str, float]) -> dict[str, float | None]:
-    em = emissions.calculate(values)
+def compute_kpis(values: dict[str, float], factors: dict | None = None) -> dict[str, float | None]:
+    em = emissions.calculate(values, factors)
     return {
-        "ghg_intensity_t_per_cr": em["intensity_t_per_inr_crore"],
+        "ghg_intensity_t_per_cr": em["intensity_t_per_inr_crore"] if em["complete"] else None,
         "renewable_share_pct": em["renewable_share_pct"],
         "water_recycling_pct": _pct(values.get("E_WATER_RECYCLED_KL"), values.get("E_WATER_WITHDRAWAL_KL")),
         "waste_recycling_pct": _pct(values.get("E_WASTE_RECYCLED_T"), values.get("E_WASTE_GEN_T")),
@@ -37,16 +38,10 @@ def compute_kpis(values: dict[str, float]) -> dict[str, float | None]:
     }
 
 
-def _bound(spec, key: str, sector: str) -> float:
-    v = spec[key]
-    return v.get(sector, v["default"]) if isinstance(v, dict) else v
-
-
 def normalise(value: float, worst: float, best: float) -> float:
     if best == worst:
         return 100.0
-    score = (value - worst) / (best - worst) * 100
-    return max(0.0, min(100.0, score))
+    return max(0.0, min(100.0, (value - worst) / (best - worst) * 100))
 
 
 def band(score: float) -> str:
@@ -61,70 +56,60 @@ def band(score: float) -> str:
     return "Laggard"
 
 
-def _overall(pillar_acc: dict[str, list[float]], weights: dict[str, float]) -> float | None:
-    """Sector-weighted average of the pillars that have data (unrounded)."""
-    pillars = {p: acc[0] / acc[1] for p, acc in pillar_acc.items() if acc[1]}
-    used = {p: w for p, w in weights.items() if p in pillars}
-    if not used:
-        return None
-    return sum(pillars[p] * w for p, w in used.items()) / sum(used.values())
+def score(values: dict[str, float], sector: str, sector_cfg: dict | None = None, factors: dict | None = None) -> dict:
+    cfg = sector_cfg if sector_cfg is not None else sector_settings().get(sector)
+    if not cfg or not cfg.get("weights") or not cfg.get("benchmarks"):
+        return {"overall": None, "band": None, "pillars": {"E": None, "S": None, "G": None}, "sector": sector,
+                "configured": False, "kpi_coverage_pct": 0.0, "kpis": [], "top_gaps": [],
+                "message": f"No scoring settings for sector '{sector}'. Add weights and benchmarks in Settings."}
 
+    defs = kpi_defs()
+    bm = cfg["benchmarks"]
+    weights = cfg["weights"]
+    values_kpi = compute_kpis(values, factors)
+    detail, unconfigured = [], []
+    acc = {"E": [0.0, 0.0], "S": [0.0, 0.0], "G": [0.0, 0.0]}
+    pillar_weight = {"E": 0.0, "S": 0.0, "G": 0.0}
 
-def score(values: dict[str, float], sector: str = "default") -> dict:
-    bm = benchmarks()
-    sector_key = sector if sector in bm["sector_weights"] else "default"
-    kpis = compute_kpis(values)
-    detail = []
-    pillar_acc = {"E": [0.0, 0.0], "S": [0.0, 0.0], "G": [0.0, 0.0]}  # [weighted sum, weight used]
-
-    for key, spec in bm["kpis"].items():
-        p = spec["pillar"]
-        val = kpis.get(key)
-        worst, best = _bound(spec, "worst", sector_key), _bound(spec, "best", sector_key)
-        if val is None:
-            detail.append({"kpi": key, "label": spec["label"], "pillar": p, "value": None, "score": None,
-                           "weight": spec["weight"], "action": spec["action"], "missing": True})
+    for key, d in defs.items():
+        b = bm.get(key)
+        if not b:
+            unconfigured.append(key)
             continue
-        s = normalise(val, worst, best)
-        pillar_acc[p][0] += s * spec["weight"]
-        pillar_acc[p][1] += spec["weight"]
-        detail.append({"kpi": key, "label": spec["label"], "pillar": p, "value": round(val, 2), "score": round(s, 1),
-                       "weight": spec["weight"], "action": spec["action"], "missing": False})
+        p = d["pillar"]
+        pillar_weight[p] += b["weight"]
+        val = values_kpi.get(key)
+        row = {"kpi": key, "label": d["label"], "pillar": p, "weight": b["weight"], "action": d["action"],
+               "worst": b["worst"], "best": b["best"]}
+        if val is None:
+            detail.append({**row, "value": None, "score": None, "missing": True})
+            continue
+        s = normalise(val, b["worst"], b["best"])
+        acc[p][0] += s * b["weight"]
+        acc[p][1] += b["weight"]
+        detail.append({**row, "value": round(val, 2), "score": round(s, 1), "missing": False})
 
-    weights = bm["sector_weights"][sector_key]
-    pillars = {p: (round(acc[0] / acc[1], 1) if acc[1] else None) for p, acc in pillar_acc.items()}
-    raw_overall = _overall(pillar_acc, weights)
-    overall = round(raw_overall, 1) if raw_overall is not None else None
+    pillars = {p: (round(a[0] / a[1], 1) if a[1] else None) for p, a in acc.items()}
+    used = {p: w for p, w in weights.items() if pillars.get(p) is not None and w > 0}
+    overall = round(sum(pillars[p] * w for p, w in used.items()) / sum(used.values()), 1) if used else None
 
-    # Gap ranking: exactly how many overall points the score would gain if this KPI reached 'best'.
-    # For a missing KPI this re-runs the same weighting the score uses (weights are re-scaled over
-    # the KPIs that have data), so the gain is not overstated as if the KPI scored zero today.
     gaps = []
     for d in detail:
         p = d["pillar"]
-        trial = {k: list(v) for k, v in pillar_acc.items()}
-        if d["missing"]:
-            trial[p][0] += 100 * d["weight"]
-            trial[p][1] += d["weight"]
-        else:
-            trial[p][0] += (100 - d["score"]) * d["weight"]
-        new_overall = _overall(trial, weights)
-        gain = (new_overall - (raw_overall or 0.0)) if new_overall is not None else 0.0
+        if not pillar_weight[p]:
+            continue
+        current = d["score"] if d["score"] is not None else 0.0
+        gain = (100 - current) * d["weight"] / pillar_weight[p] * weights.get(p, 0)
         if gain >= 0.5:
-            gaps.append({"kpi": d["kpi"], "label": d["label"], "pillar": p,
-                         "potential_points": round(gain, 1), "missing_data": d["missing"], "action": d["action"]})
+            gaps.append({"kpi": d["kpi"], "label": d["label"], "pillar": p, "potential_points": round(gain, 1),
+                         "missing_data": d["missing"], "action": d["action"]})
     gaps.sort(key=lambda g: g["potential_points"], reverse=True)
-
     filled = sum(1 for d in detail if not d["missing"])
+
     return {
-        "overall": overall,
-        "band": band(overall) if overall is not None else None,
-        "pillars": pillars,
-        "sector": sector_key,
-        "sector_weights": weights,
-        "kpi_coverage_pct": round(filled / len(detail) * 100, 1),
-        "kpis": detail,
-        "top_gaps": gaps[:5],
-        "gaps": gaps,
-        "scale": "0-100, higher is better (same direction as SEBI's ESG rating scale)",
+        "overall": overall, "band": band(overall) if overall is not None else None, "pillars": pillars,
+        "sector": sector, "configured": True, "sector_weights": weights,
+        "kpi_coverage_pct": round(filled / len(detail) * 100, 1) if detail else 0.0,
+        "unconfigured_kpis": unconfigured, "kpis": detail, "top_gaps": gaps[:5],
+        "scale": "0-100, higher is better",
     }

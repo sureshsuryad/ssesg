@@ -1,7 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The e2e run starts its own API (fresh demo database on port 8001) and its own
-// production web build on port 3100, so it never touches your dev servers or data.
+import { E2E_ADMIN } from "./tests/e2e/admin";
+
+// The e2e run starts its own API (an empty database on port 8001, with a test platform admin) and its
+// own production web build on port 3100, so it never touches your dev servers or data.
+
 const API_PORT = 8001;
 const WEB_PORT = 3100;
 const python =
@@ -23,15 +26,23 @@ export default defineConfig({
       : {},
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // The journey starts from an empty database, so it runs once (desktop); phone layout has its own test.
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testIgnore: /mobile\.spec/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/, dependencies: ["desktop"] },
   ],
   webServer: [
     {
       cwd: "..",
-      command: `${python} -c "${resetDb}" && ${python} -m scripts.seed_demo && ${python} -m uvicorn app.main:app --port ${API_PORT}`,
+      command: `${python} -c "${resetDb}" && ${python} -m uvicorn app.main:app --port ${API_PORT}`,
       url: `http://localhost:${API_PORT}/health`,
-      env: { DATABASE_URL: "sqlite:///./e2e_test.db", API_KEY: "", ANTHROPIC_API_KEY: "" },
+      env: {
+        DATABASE_URL: "sqlite:///./e2e_test.db",
+        API_KEY: "",
+        ANTHROPIC_API_KEY: "",
+        ADMIN_EMAIL: E2E_ADMIN.email,
+        ADMIN_PASSWORD: E2E_ADMIN.password,
+        JWT_SECRET: "e2e-only-secret-that-is-long-enough-1234567890",
+      },
       reuseExistingServer: false,
       timeout: 60_000,
     },

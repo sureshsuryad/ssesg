@@ -1,8 +1,16 @@
-"""Loads the reference data in app/data once and exposes it to the services."""
+"""Reference data.
+
+- Structure (metric catalogue with framework mapping, KPI definitions) ships with the product in app/data.
+- Every NUMBER used in calculations (emission factors, scenario inputs, benchmarks, sector weights)
+  is entered by the user on the Settings screen and stored in the database. Nothing is pre-filled.
+"""
 import json
 from functools import lru_cache
 
 from app.config import DATA_DIR
+from app.database import SessionLocal
+
+SETTING_KEYS = ("emission_factors", "scenarios", "sectors")
 
 
 @lru_cache
@@ -12,15 +20,32 @@ def metrics() -> dict[str, dict]:
 
 
 @lru_cache
+def kpis() -> dict[str, dict]:
+    return json.loads((DATA_DIR / "kpis.json").read_text())["kpis"]
+
+
+def factor_metrics() -> dict[str, dict]:
+    """Metrics that need an emission factor."""
+    return {c: m for c, m in metrics().items() if m.get("emission_scope")}
+
+
+def get_setting(key: str) -> dict:
+    from app.models import Setting
+
+    with SessionLocal() as db:
+        row = db.get(Setting, key)
+        return dict(row.value) if row and row.value else {}
+
+
 def emission_factors() -> dict[str, dict]:
-    return json.loads((DATA_DIR / "emission_factors.json").read_text())["factors"]
+    """{metric_code: {scope, value, unit, source, year}} - only what the user has entered."""
+    return get_setting("emission_factors")
 
 
-@lru_cache
-def scenarios() -> dict:
-    return json.loads((DATA_DIR / "scenarios.json").read_text())
+def scenarios() -> dict[str, dict]:
+    return get_setting("scenarios")
 
 
-@lru_cache
-def benchmarks() -> dict:
-    return json.loads((DATA_DIR / "benchmarks.json").read_text())
+def sectors() -> dict[str, dict]:
+    """{sector: {"weights": {E,S,G}, "benchmarks": {kpi: {worst, best, weight}}}}"""
+    return get_setting("sectors")

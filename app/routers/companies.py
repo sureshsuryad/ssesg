@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import company_role, get_company, optional_user, require_user
+from app.deps import company_role, get_company, require_user
 from app.models import Company, Membership, Site, User
 from app.schemas import CompanyIn, CompanyOut, SiteIn, SiteOut
 from app.services import audit
@@ -24,14 +24,11 @@ def create_company(body: CompanyIn, db: Session = Depends(get_db), user: User = 
 
 
 @router.get("", response_model=list[CompanyOut])
-def list_companies(db: Session = Depends(get_db), user: User | None = Depends(optional_user)):
-    """The demo company plus the companies you belong to (platform admins see all)."""
+def list_companies(db: Session = Depends(get_db), user: User = Depends(require_user)):
+    """The companies you belong to (platform admins see all)."""
     stmt = select(Company).order_by(Company.name)
-    if user is None:
-        stmt = stmt.where(Company.is_demo.is_(True))
-    elif not user.is_admin:
-        mine = select(Membership.company_id).where(Membership.user_id == user.id)
-        stmt = stmt.where(Company.is_demo.is_(True) | Company.id.in_(mine))
+    if not user.is_admin:
+        stmt = stmt.where(Company.id.in_(select(Membership.company_id).where(Membership.user_id == user.id)))
     return db.scalars(stmt).all()
 
 

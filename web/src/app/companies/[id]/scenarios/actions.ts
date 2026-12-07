@@ -15,6 +15,7 @@ const scenarioInput = z.object({
   renewableSharePct: z.number().min(0).max(100).nullable(),
   efficiencyGainPct: z.number().min(0).max(90),
   fuelToElectricPct: z.number().min(0).max(100),
+  kwhPerLitreReplaced: z.number().gt(0).max(100).nullable(),
 });
 export type ScenarioInput = z.infer<typeof scenarioInput>;
 
@@ -28,6 +29,7 @@ export async function runScenario(
       renewable_share_pct: i.renewableSharePct ?? undefined,
       efficiency_gain_pct: i.efficiencyGainPct,
       fuel_to_electric_pct: i.fuelToElectricPct,
+      kwh_per_litre_replaced: i.kwhPerLitreReplaced ?? undefined,
     });
     return { ok: true, result };
   } catch (e) {

@@ -5,14 +5,21 @@ export function ScoreCard({
   overall,
   band,
   kpiCoveragePct,
+  message,
 }: {
   overall: number | null;
   band: string | null;
   kpiCoveragePct: number;
+  /** Why there is no score, when the sector has no weights and benchmarks in Settings yet. */
+  message?: string | null;
 }) {
   return (
     <Card title="ESG score">
-      {overall == null ? (
+      {message ? (
+        <p className="text-gray-700" data-testid="score-message">
+          {message}
+        </p>
+      ) : overall == null ? (
         <p className="text-gray-600">Not enough data to score yet.</p>
       ) : (
         <>

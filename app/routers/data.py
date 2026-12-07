@@ -15,7 +15,6 @@ router = APIRouter(tags=["2. Data entry and approvals"])
 TRANSITIONS = {"submit": ({"draft", "rejected"}, "submitted"),
                "approve": ({"submitted"}, "approved"),
                "reject": ({"submitted", "approved"}, "rejected")}
-# Who may do each action: entering and submitting is data entry; approving and rejecting is for approvers.
 ACTION_ROLE = {"submit": "data_entry", "approve": "approver", "reject": "approver"}
 
 
@@ -68,8 +67,8 @@ def upsert_values(db: Session, company: Company, fy: str, items: list[ValueIn], 
 
 
 @router.put("/companies/{company_id}/values", response_model=list[ValueOut])
-def save_values(body: ValuesBulkIn, company: Company = Depends(company_role("data_entry")),
-                db: Session = Depends(get_db), user: User = Depends(require_user)):
+def save_values(body: ValuesBulkIn, company: Company = Depends(company_role("data_entry")), db: Session = Depends(get_db),
+                user: User = Depends(require_user)):
     """Create or update many values at once (saved as draft)."""
     saved = upsert_values(db, company, body.fy, body.values, user.email)
     db.commit()
