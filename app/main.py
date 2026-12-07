@@ -70,6 +70,14 @@ for r in (companies.router, data.router, analytics.router, scenarios.router, rep
 app.include_router(suppliers.portal)
 
 
+@app.get("/", tags=["0. System"])
+def root():
+    """A friendly answer for anyone who opens the API's address in a browser."""
+    return {"service": "ESG Compass API",
+            "message": "This is the API behind the ESG Compass website, not the website itself.",
+            "health": "/health", "docs": "/docs"}
+
+
 @app.get("/health", tags=["0. System"])
 def health():
     return {"status": "ok", "ai_mode": "claude" if ai_enabled() else "offline", "read_only": config.READ_ONLY}

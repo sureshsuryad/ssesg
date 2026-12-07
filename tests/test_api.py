@@ -6,6 +6,11 @@ def test_health(client):
     assert client.get("/health").json()["status"] == "ok"
 
 
+def test_root_explains_itself(client):
+    r = client.get("/")
+    assert r.status_code == 200 and r.json()["docs"] == "/docs"
+
+
 def test_full_flow(client):
     # 1. Create company and site
     c = client.post("/companies", json={"name": "Test Textiles Pvt Ltd", "sector": "manufacturing"}).json()
