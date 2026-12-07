@@ -82,6 +82,7 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) ->
         ["GHG intensity per INR crore revenue", _fmt(em["intensity_t_per_inr_crore"]), "tCO2e/INR crore"],
     ]
     _table(d, ["Indicator", "Value", "Unit"], env_rows)
+    d.add_paragraph(em["scope2_market_note"])
 
     d.add_heading("Principles 3 and 5 - Employees and human rights", level=2)
     _table(d, ["Indicator", "Value", "Unit"], [[cat[c]["label"], _fmt(values.get(c)), cat[c]["unit"]]
@@ -150,4 +151,5 @@ def tcfd(company: str, fy: str, values: dict, scenario_result: dict | None, sect
         ["Renewable electricity share (%)", _fmt(em["renewable_share_pct"])],
         ["ESG Compass score (0-100)", _fmt(sc["overall"])],
     ])
+    d.add_paragraph(em["scope2_market_note"])
     return _save(d)

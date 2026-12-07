@@ -19,6 +19,7 @@ def test_scope1_and_scope2_by_hand():
     assert r["total_tco2e"] == pytest.approx(99.5)
     assert r["intensity_t_per_inr_crore"] == pytest.approx(49.75)  # 99.5 / 2 crore
     assert r["renewable_share_pct"] == pytest.approx(33.3)
+    assert "residual-mix" in r["scope2_market_note"]
 
 
 def test_emissions_with_no_data():

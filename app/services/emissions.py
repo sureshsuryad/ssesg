@@ -2,6 +2,11 @@
 from app.reference import emission_factors
 
 CRORE = 1e7
+SCOPE2_MARKET_NOTE = (
+    "Market-based Scope 2 counts renewable electricity at zero only when it is backed by valid "
+    "instruments (RECs, green tariff or PPA). Remaining grid electricity uses the CEA grid-average "
+    "factor because India has no published residual-mix factor (GHG Protocol Scope 2 Guidance)."
+)
 
 
 def calculate(values: dict[str, float], factors: dict[str, dict] | None = None) -> dict:
@@ -52,4 +57,5 @@ def calculate(values: dict[str, float], factors: dict[str, dict] | None = None) 
         "renewable_share_pct": round(re_kwh / elec * 100, 1) if elec else None,
         "lines": lines,
         "method": "GHG Protocol; total uses market-based Scope 2",
+        "scope2_market_note": SCOPE2_MARKET_NOTE,
     }

@@ -10,6 +10,7 @@ BRSR / GRI / TCFD reports, scenario analysis, AI agents, supplier module, audit 
 - app/routers/*.py     HTTP endpoints, grouped by feature
 - app/models.py        database tables; app/schemas.py request/response models
 - tests/               pytest (engines with hand-calculated values + full API flow)
+- web/                 Next.js frontend; its own rules are in web/CLAUDE.md
 
 ## Rules
 - Calculations live in app/services as pure functions with unit tests. Routers stay thin.
@@ -26,3 +27,4 @@ pip install -r requirements.txt
 python -m scripts.seed_demo          # demo company with 2 years of data
 uvicorn app.main:app --reload        # API at http://localhost:8000/docs
 python -m pytest -q                  # tests
+cd web && npm run dev                # frontend at http://localhost:3000
