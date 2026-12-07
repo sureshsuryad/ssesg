@@ -27,11 +27,17 @@ CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:3
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
-def _flag(name: str) -> bool:
-    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+def _flag(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name, "").strip().lower()
+    if not raw:
+        return default
+    return raw in {"1", "true", "yes", "on"}
 
 
+# On Render (which sets RENDER=true) the API is the public demo, so it is
+# read-only and seeded unless READ_ONLY / SEED_DEMO are explicitly set to false.
+_ON_RENDER = _flag("RENDER")
 # Public demo: block every request that would change data (see app/main.py).
-READ_ONLY = _flag("READ_ONLY")
+READ_ONLY = _flag("READ_ONLY", default=_ON_RENDER)
 # Load the demo company at startup when the database has no companies yet.
-SEED_DEMO = _flag("SEED_DEMO")
+SEED_DEMO = _flag("SEED_DEMO", default=_ON_RENDER)

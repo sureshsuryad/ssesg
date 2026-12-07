@@ -53,3 +53,26 @@ def test_read_only_demo_needs_no_key_and_still_blocks_changes(client, demo, monk
 
     monkeypatch.setattr(config, "READ_ONLY", False)
     assert client.get("/companies").status_code == 401
+
+
+def test_render_defaults_to_read_only_demo(monkeypatch):
+    """On Render the demo stays safe even if READ_ONLY / SEED_DEMO are deleted."""
+    import importlib
+
+    from app import config as cfg
+
+    for name in ("READ_ONLY", "SEED_DEMO"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    importlib.reload(cfg)
+    assert cfg.READ_ONLY is True and cfg.SEED_DEMO is True
+
+    monkeypatch.setenv("READ_ONLY", "false")  # an explicit setting still wins
+    importlib.reload(cfg)
+    assert cfg.READ_ONLY is False
+
+    monkeypatch.delenv("RENDER")
+    monkeypatch.setenv("READ_ONLY", "")
+    monkeypatch.setenv("SEED_DEMO", "")
+    importlib.reload(cfg)
+    assert cfg.READ_ONLY is False and cfg.SEED_DEMO is False
