@@ -1,0 +1,97 @@
+"""Company profile (how it reports) and Home: the reporting journey with one next step for this person."""
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import company_role, get_company, require_user, role_of
+from app.models import Company, CompanyProfile, Membership, MetricValue, Site, User
+from app.reference import metrics
+from app.schemas import FY_PATTERN
+from app.services import aggregate, audit, context, journey, provenance
+
+router = APIRouter(prefix="/companies/{company_id}", tags=["1. Companies, sites and members"])
+
+MODULES = {
+    "scope3": "Scope 3 (value chain)",
+    "suppliers": "Supplier questionnaires",
+    "act": "Targets and scenarios",
+    "ai": "AI assistant",
+}
+
+class ProfileIn(BaseModel):
+    country: str = Field(default="IN", pattern=r"^[A-Z]{2}$")
+    currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
+    reporting_period: str = Field(default="apr_mar", pattern=r"^(apr_mar|jan_dec)$")
+    base_year: str | None = Field(default=None, pattern=FY_PATTERN)
+    boundary: str = Field(default="operational_control", pattern=r"^(operational_control|financial_control|equity_share)$")
+    modules: list[str] = Field(default_factory=lambda: list(MODULES))
+
+
+def profile_of(db: Session, company_id: int) -> dict:
+    p = db.scalars(select(CompanyProfile).where(CompanyProfile.company_id == company_id)).first()
+    if p is None:  # a company created before profiles existed: everything on, setup not finished
+        return {**ProfileIn().model_dump(), "setup_done": False}
+    return {"country": p.country, "currency": p.currency, "reporting_period": p.reporting_period,
+            "base_year": p.base_year, "boundary": p.boundary,
+            "modules": [m for m in p.modules if m in MODULES], "setup_done": p.setup_done}
+
+
+@router.get("/profile")
+def get_profile(company: Company = Depends(get_company), db: Session = Depends(get_db)):
+    """How this company reports, and the modules it has switched on."""
+    return {**profile_of(db, company.id), "available_modules": MODULES}
+
+
+@router.put("/profile")
+def save_profile(body: ProfileIn, company: Company = Depends(company_role("admin")), db: Session = Depends(get_db),
+                 user: User = Depends(require_user)):
+    """Company admins set country, currency, reporting period, base year, boundary and modules."""
+    unknown = [m for m in body.modules if m not in MODULES]
+    if unknown:
+        raise HTTPException(422, f"Unknown module(s): {', '.join(unknown)}. Choose from {', '.join(MODULES)}")
+    p = db.scalars(select(CompanyProfile).where(CompanyProfile.company_id == company.id)).first()
+    before = profile_of(db, company.id) if p else None
+    if p is None:
+        p = CompanyProfile(company_id=company.id)
+        db.add(p)
+    for k, v in body.model_dump().items():
+        setattr(p, k, v)
+    p.setup_done = True
+    p.updated_by = user.email
+    db.flush()
+    audit.log(db, user.email, "update" if before else "create", "company_profile", p.id, company.id,
+              before=before, after=body.model_dump())
+    db.commit()
+    return {**profile_of(db, company.id), "available_modules": MODULES}
+
+
+@router.get("/home")
+def home(fy: str = Query(pattern=FY_PATTERN), company: Company = Depends(get_company), db: Session = Depends(get_db),
+         user: User = Depends(require_user)):
+    """The reporting journey for one year and the ONE next step for the signed-in person."""
+    role = role_of(db, user, company) or "viewer"
+    catalogue = metrics()
+    rows = db.scalars(select(MetricValue).where(MetricValue.company_id == company.id, MetricValue.fy == fy)).all()
+    filled_codes = {r.metric_code for r in rows}
+    ctx = context.build(db, company, fy)
+    ev = provenance.summarise(aggregate.evidence_rows(db, company.id, fy), catalogue)
+    core = ctx["frameworks"].get("brsr_core", {}).get("coverage_pct")
+    return journey.build(
+        role=role, fy=fy,
+        setup={"profile_done": profile_of(db, company.id)["setup_done"],
+               "sites": db.scalar(select(func.count()).select_from(Site).where(Site.company_id == company.id)) or 0,
+               "members": db.scalar(select(func.count()).select_from(Membership)
+                                    .where(Membership.company_id == company.id)) or 0},
+        collect={"filled": len(filled_codes & set(catalogue)), "total_metrics": len(catalogue),
+                 "required_missing": [m["label"] for c, m in catalogue.items()
+                                      if m.get("required") and c not in filled_codes],
+                 "drafts_mine": sum(r.status == "draft" and r.updated_by == user.email for r in rows),
+                 "drafts": sum(r.status == "draft" for r in rows)},
+        review={"rows": len(rows), "submitted": sum(r.status == "submitted" for r in rows),
+                "approved": sum(r.status == "approved" for r in rows),
+                "rejected_mine": sum(r.status == "rejected" and r.updated_by == user.email for r in rows),
+                "quality_errors": ctx["quality"]["errors"], "evidence_pct": ev["evidence_coverage_pct"]},
+        report={"brsr_core_pct": core, "ready_to_report": ctx["quality"]["ready_to_report"] and bool(rows)},
+    ) | {"profile": profile_of(db, company.id)}

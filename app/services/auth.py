@@ -9,8 +9,9 @@ import jwt
 
 from app import config
 
-ROLES = ("viewer", "data_entry", "approver", "admin")
-ROLE_RANK = {r: i for i, r in enumerate(ROLES)}
+ROLES = ("auditor", "viewer", "data_entry", "approver", "admin")
+# An auditor (or BRSR assessor) reads like a viewer; the label tells the team who they are.
+ROLE_RANK = {"auditor": 0, "viewer": 0, "data_entry": 1, "approver": 2, "admin": 3}
 TOKEN_HOURS = 12
 _N, _R, _P = 2**14, 8, 1
 

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { Card } from "@/components/Card";
 import { EmissionsTrendChart, type TrendPoint } from "@/components/EmissionsTrendChart";
 import { GapList } from "@/components/GapList";
+import { HomePanel } from "@/components/HomePanel";
 import { MeterList } from "@/components/MeterList";
 import { QualitySummary } from "@/components/QualitySummary";
 import { ScoreCard } from "@/components/ScoreCard";
@@ -17,6 +18,7 @@ import {
   PILLAR_NAMES,
   describeChange,
   NOT_REPORTED,
+  defaultYear,
   formatFactor,
   formatNumber,
   formatPct,
@@ -56,6 +58,9 @@ async function Dashboard({
       <>
         {banner}
         <h1 className="text-2xl font-semibold text-gray-900">{company.name}</h1>
+        <div className="mt-4">
+          <HomePanel companyId={id} fy={defaultYear([])} />
+        </div>
         <div className="mt-6 rounded-lg border border-dashed border-gray-300 bg-white p-6 text-gray-600">
           <p>
             No ESG data entered yet. Once ESG data is added for a financial year, the
@@ -121,7 +126,13 @@ async function Dashboard({
         <YearTabs companyId={id} years={years} current={fy} />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
+      <div className="mt-4">
+        <HomePanel companyId={id} fy={fy} />
+      </div>
+      <h2 id="numbers" className="sr-only">
+        Numbers for {fy}
+      </h2>
+      <div className="grid gap-4 lg:grid-cols-3 [&>*]:min-w-0">
         <ScoreCard
           overall={dash.score.overall}
           band={dash.score.band}
@@ -288,7 +299,7 @@ async function Dashboard({
 
 export default function CompanyPage({ params, searchParams }: PageProps<"/companies/[id]">) {
   return (
-    <Suspense fallback={<p className="text-gray-500">Loading dashboard… The server can take up to a minute to wake up.</p>}>
+    <Suspense fallback={<p className="text-gray-500">Loading… The server can take up to a minute to wake up.</p>}>
       <Dashboard params={params} searchParams={searchParams} />
     </Suspense>
   );

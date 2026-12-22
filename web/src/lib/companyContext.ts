@@ -3,8 +3,7 @@ import "server-only";
 import { notFound } from "next/navigation";
 
 import { ApiError, NotFoundError, api } from "./api";
-import type { Company, MyRole, Role } from "./schemas";
-import { ROLES } from "./schemas";
+import type { Company, MyRole } from "./schemas";
 
 export type CompanyContext = { id: number; company: Company; access: MyRole };
 
@@ -28,9 +27,7 @@ export async function loadCompany(
 }
 
 /** True when the role is at least `minimum` (viewer < data_entry < approver < admin). */
-export function can(role: Role | null, minimum: Role): boolean {
-  return role !== null && ROLES.indexOf(role) >= ROLES.indexOf(minimum);
-}
+export { can } from "./roles";
 
 /** Runs API calls; returns { data } or, when the API cannot be used, { problem } for <ApiProblem>. */
 export async function fetchOr<T>(fn: () => Promise<T>): Promise<{ data: T } | { problem: string }> {

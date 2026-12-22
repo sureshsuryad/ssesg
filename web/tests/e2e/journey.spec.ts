@@ -60,6 +60,34 @@ test("enter data, save as draft and submit for approval", async ({ page }) => {
   await expect(page.getByText(/Sent 5 values for approval/)).toBeVisible();
 });
 
+test("home: one next step, setup and the five-job menu", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}?fy=FY2025-26`);
+  await expect(page.getByTestId("next-step")).toHaveText("Finish setting up your company");
+  await expect(page.getByTestId("step-collect")).toContainText("metrics filled");
+  const menu = page.getByRole("navigation", { name: "Company sections" });
+  for (const job of ["Home", "Collect", "Review", "Insights", "Act", "Report", "Settings"]) {
+    await expect(menu.getByRole("link", { name: job, exact: true })).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: "Finish setup" }).click();
+  await expect(page.getByRole("heading", { name: "Company setup", level: 1 })).toBeVisible();
+  await page.getByLabel("Supplier questionnaires").uncheck();
+  await page.getByRole("button", { name: "Save setup" }).click();
+  await expect(page.getByText(/Saved. Your menu and Home/)).toBeVisible();
+
+  await menu.getByRole("link", { name: "Collect", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Data entry" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Suppliers" })).toHaveCount(0);
+
+  await page.goto(`${companyUrl}/setup`);
+  await page.getByLabel("Supplier questionnaires").check();
+  await page.getByRole("button", { name: "Save setup" }).click();
+  await expect(page.getByText(/Saved. Your menu and Home/)).toBeVisible();
+  await page.goto(`${companyUrl}?fy=FY2025-26`);
+  await expect(page.getByTestId("next-step")).toHaveText("Add your sites");
+});
+
 test("before Settings: nothing is guessed, and each page says what is missing", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
 

@@ -1,0 +1,26 @@
+# ESG Compass – information architecture
+
+## Pain points we design against (sources: KPMG, BARC, Harvard Law Forum, Verdantix, CFA/NSE BRSR survey, G2 reviews)
+| Pain | What ESG Compass does |
+|---|---|
+| Data lives in spreadsheets and e-mails; collection is the biggest hurdle | One data layer; Excel import with per-row errors; bill reading; copy last year; (Part 2) monthly data, owners, due dates |
+| Poor data quality; numbers nobody can trace | Data checks, grounding of AI values against the bill, evidence level per value, hash-chained audit trail |
+| Too complex, long learning curve | Five-job menu, ONE next step on Home per role, modules switched off are hidden |
+| Assurance / BRSR Core assessment is hard to prepare | Four-eyes approval, evidence coverage, auditor role (read-only), (Part 3) auditor pack |
+| Value chain and Scope 3 are thin (CFA: <40% report Scope 3) | Scope 3 with three methods and supplier questionnaires |
+| Multiple frameworks, re-typing the same number | Every number entered once; BRSR, GRI, TCFD read the same values |
+| Global tools are India-adapted; Indian tools are India-only | India defaults (April–March, INR, BRSR) but country, currency, reporting year and boundary are company settings |
+
+## Menu (web/src/lib/navigation.ts)
+Home · Collect (Data entry, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
+Insights (Scope 3) · Act (Scenarios & targets) · Report (Reports) · Settings (Company setup, Sites, Team).
+Pages of a switched-off module and pages above the person's role are hidden (the address still works).
+
+## Home (GET /companies/{id}/home, app/services/journey.py)
+Steps Set up → Collect → Review → Report with progress, then ONE next step chosen by role:
+setup → sites → your values sent back → approvals waiting (approver/admin) → required values missing →
+your drafts → data errors → evidence missing (admin) → reports ready → all caught up.
+Auditors and viewers are pointed at the reports or the numbers.
+
+## Roles
+auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · viewer · data_entry · approver · admin.

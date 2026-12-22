@@ -67,6 +67,7 @@ export const PILLAR_NAMES = {
 } as const;
 
 export const ROLE_LABELS = {
+  auditor: "Auditor / assessor",
   viewer: "Viewer",
   data_entry: "Data entry",
   approver: "Approver",
@@ -74,6 +75,7 @@ export const ROLE_LABELS = {
 } as const;
 
 export const ROLE_HELP = {
+  auditor: "Reads data, evidence, reports and the audit trail (for assurance or a BRSR Core assessment)",
   viewer: "Can see the company's data and reports",
   data_entry: "Can also enter data and submit it for approval",
   approver: "Can also approve or reject data (never their own)",
@@ -120,3 +122,21 @@ export function previousFy(fy: string): string {
   const start = Number(fy.slice(2, 6)) - 1;
   return `FY${start}-${String(start + 1).slice(-2)}`;
 }
+
+export const PERIOD_LABELS = {
+  apr_mar: "April to March (India financial year)",
+  jan_dec: "January to December (calendar year)",
+} as const;
+
+export const BOUNDARY_LABELS = {
+  operational_control: "Operational control",
+  financial_control: "Financial control",
+  equity_share: "Equity share",
+} as const;
+
+export const MODULE_HELP: Record<string, string> = {
+  scope3: "Value-chain emissions in 15 categories",
+  suppliers: "Questionnaires sent to suppliers by secret link",
+  act: "Climate scenarios, what-if levers and net-zero targets",
+  ai: "Reading bills with AI and asking questions about your data",
+};

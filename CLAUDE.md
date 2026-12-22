@@ -25,6 +25,9 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
   AI-extracted values go through services/grounding.py; ungrounded ones are flagged and start unticked.
 - Evidence quality is counts and shares of real values (services/provenance.py): no weights or invented scores.
   Import spreadsheets and last year's documents are not evidence for this year's numbers.
+- Menu and Home follow docs/IA.md: five jobs (Collect, Review, Insights, Act, Report) plus Home and Settings;
+  company settings (country, currency, reporting year, base year, boundary, modules) live in company_profiles.
+  Roles: auditor and viewer read only; data_entry < approver < admin.
 - New columns need a NEW table (there are no migrations; create_all does not alter existing tables).
 - Sign-in (JWT) on every endpoint except /health, /auth/register, /auth/login and the supplier portal.
   Company endpoints use deps.get_company (any member) or deps.company_role("data_entry"|"approver"|"admin").
@@ -37,10 +40,11 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 ## Structure
 app/data          metrics.json, kpis.json, scope3_categories.json (structure)
 app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context, scope3,
-                  documents (bill reading), grounding (checks AI values against the bill), importer (Excel/CSV), provenance (evidence level of each value)
-app/routers       auth, settings, companies, data, imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
+                  documents (bill reading), grounding (checks AI values against the bill), importer (Excel/CSV), provenance (evidence level of each value),
+                  journey (Home progress and the one next step per role)
+app/routers       auth, settings, companies, home (profile + next step), data, imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
 web/              the website (Next.js); see web/CLAUDE.md
-tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality,
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality, test_home,
                   test_ai_claude_path
 
 ## Commands

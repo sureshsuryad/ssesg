@@ -142,7 +142,7 @@ class SupplierResponseIn(BaseModel):
     allocated_tco2e: float | None = Field(default=None, ge=0)
 
 
-ROLE_PATTERN = r"^(viewer|data_entry|approver|admin)$"
+ROLE_PATTERN = r"^(auditor|viewer|data_entry|approver|admin)$"
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 

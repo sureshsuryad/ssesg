@@ -15,7 +15,7 @@ export type Company = z.infer<typeof companySchema>;
 
 export const yearsSchema = z.array(z.string());
 
-export const ROLES = ["viewer", "data_entry", "approver", "admin"] as const;
+export const ROLES = ["auditor", "viewer", "data_entry", "approver", "admin"] as const;
 export const roleSchema = z.enum(ROLES);
 export type Role = z.infer<typeof roleSchema>;
 
@@ -587,3 +587,40 @@ export const evidenceQualitySchema = evidenceDashboardSchema.extend({
   message: z.string().nullable(),
 });
 export type EvidenceQuality = z.infer<typeof evidenceQualitySchema>;
+
+/** How the company reports and which modules it uses (GET/PUT /companies/{id}/profile). */
+export const MODULE_KEYS = ["scope3", "suppliers", "act", "ai"] as const;
+export const profileSchema = z.object({
+  country: z.string(),
+  currency: z.string(),
+  reporting_period: z.enum(["apr_mar", "jan_dec"]),
+  base_year: z.string().nullable(),
+  boundary: z.enum(["operational_control", "financial_control", "equity_share"]),
+  modules: z.array(z.string()),
+  setup_done: z.boolean(),
+  available_modules: z.record(z.string(), z.string()).optional(),
+});
+export type Profile = z.infer<typeof profileSchema>;
+
+export const profileInputSchema = z.object({
+  country: z.string().regex(/^[A-Z]{2}$/, "Use the 2-letter country code, for example IN"),
+  currency: z.string().regex(/^[A-Z]{3}$/, "Use the 3-letter currency code, for example INR"),
+  reporting_period: z.enum(["apr_mar", "jan_dec"]),
+  base_year: fySchema.nullable(),
+  boundary: z.enum(["operational_control", "financial_control", "equity_share"]),
+  modules: z.array(z.enum(MODULE_KEYS)),
+});
+export type ProfileInput = z.infer<typeof profileInputSchema>;
+
+const stepSchema = z.object({ done: z.boolean(), pct: z.number().nullable().optional(), detail: z.string() });
+export const HOME_STEPS = ["setup", "collect", "review", "report"] as const;
+export const homeSchema = z.object({
+  fy: z.string(),
+  role: roleSchema,
+  steps: z.object({ setup: stepSchema, collect: stepSchema, review: stepSchema, report: stepSchema }),
+  next: z.object({ key: z.string(), title: z.string(), detail: z.string(), action: z.string() }),
+  waiting: z.array(z.object({ key: z.string(), count: z.number().int(), label: z.string() })),
+  evidence_pct: z.number().nullable(),
+  profile: profileSchema,
+});
+export type Home = z.infer<typeof homeSchema>;

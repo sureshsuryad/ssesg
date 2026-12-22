@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { CompanyNav } from "@/components/CompanyNav";
+import { CompanyNavLoader } from "@/components/CompanyNavLoader";
 
-export default function CompanyLayout({ children }: LayoutProps<"/companies/[id]">) {
+export default function CompanyLayout({ children, params }: LayoutProps<"/companies/[id]">) {
   return (
     <>
       <Link href="/" className="text-sm text-emerald-700 hover:underline">
@@ -11,7 +11,7 @@ export default function CompanyLayout({ children }: LayoutProps<"/companies/[id]
       </Link>
       <div className="mt-3">
         <Suspense fallback={<div className="h-10 border-b border-gray-200" />}>
-          <CompanyNav />
+          <CompanyNavLoader params={params} />
         </Suspense>
       </div>
       <div className="mt-6">{children}</div>

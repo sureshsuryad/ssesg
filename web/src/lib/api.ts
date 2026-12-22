@@ -28,6 +28,9 @@ import {
   membersSchema,
   metricsSchema,
   myRoleSchema,
+  profileSchema,
+  homeSchema,
+  type ProfileInput,
   portalSchema,
   type Role,
   scenarioResultSchema,
@@ -219,6 +222,9 @@ export const api = {
   createCompany: (body: { name: string; sector: string; state?: string; cin?: string; listed: boolean }) =>
     call("POST", "/companies", companySchema, body),
   myRole: (id: number) => get(`${c(id)}/my-role`, myRoleSchema),
+  profile: (id: number) => get(`${c(id)}/profile`, profileSchema),
+  saveProfile: (id: number, body: ProfileInput) => call("PUT", `${c(id)}/profile`, profileSchema, body),
+  home: (id: number, fy: string) => get(`${c(id)}/home?fy=${encodeURIComponent(fy)}`, homeSchema),
   sites: (id: number) => get(`${c(id)}/sites`, sitesSchema),
   addSite: (id: number, body: SiteInput) => call("POST", `${c(id)}/sites`, siteSchema, body),
 

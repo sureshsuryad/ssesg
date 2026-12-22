@@ -35,6 +35,26 @@ class Company(Base):
     values: Mapped[list["MetricValue"]] = relationship(back_populates="company", cascade="all, delete-orphan")
 
 
+class CompanyProfile(Base):
+    """How the company reports: country, currency, reporting period, base year, boundary, modules in use.
+
+    A separate table (not new columns on companies) because there are no migrations.
+    """
+    __tablename__ = "company_profiles"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), unique=True)
+    country: Mapped[str] = mapped_column(String(2), default="IN")
+    currency: Mapped[str] = mapped_column(String(3), default="INR")
+    # apr_mar: FY2025-26 = 1 Apr 2025 - 31 Mar 2026 (India). jan_dec: FY2025-26 is shown as 2025 (calendar year).
+    reporting_period: Mapped[str] = mapped_column(String(10), default="apr_mar")
+    base_year: Mapped[str | None] = mapped_column(String(9), nullable=True)
+    boundary: Mapped[str] = mapped_column(String(30), default="operational_control")
+    modules: Mapped[list] = mapped_column(JSON, default=list)
+    setup_done: Mapped[bool] = mapped_column(default=False)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class Site(Base):
     __tablename__ = "sites"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
