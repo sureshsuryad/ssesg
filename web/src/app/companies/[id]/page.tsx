@@ -58,8 +58,15 @@ async function Dashboard({
         <h1 className="text-2xl font-semibold text-gray-900">{company.name}</h1>
         <div className="mt-6 rounded-lg border border-dashed border-gray-300 bg-white p-6 text-gray-600">
           <p>
-            No data entered yet. Once ESG data is added for a financial year, the
+            No ESG data entered yet. Once ESG data is added for a financial year, the
             score, emissions and gaps appear here.
+          </p>
+          <p className="mt-2 text-sm">
+            Value-chain (Scope 3) lines are kept on the{" "}
+            <Link href={`/companies/${id}/scope3`} className="underline">
+              Scope 3
+            </Link>{" "}
+            tab.
           </p>
           <Link
             href={`/companies/${id}/data`}
