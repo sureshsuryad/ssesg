@@ -19,11 +19,12 @@ def _norm(email: str) -> str:
 
 
 def user_out(db: Session, user: User) -> dict:
-    rows = db.execute(select(Company.id, Company.name, Membership.role)
-                      .join(Membership, Membership.company_id == Company.id)
-                      .where(Membership.user_id == user.id).order_by(Company.name)).all()
+    from app.deps import firm_company_ids
+    companies = db.scalars(select(Company).where(
+        Company.id.in_(select(Membership.company_id).where(Membership.user_id == user.id))
+        | Company.id.in_(firm_company_ids(user))).order_by(Company.name)).all()
     return {"id": user.id, "email": user.email, "name": user.name, "is_admin": user.is_admin,
-            "companies": [{"id": cid, "name": name, "role": role} for cid, name, role in rows]}
+            "companies": [{"id": c.id, "name": c.name, "role": role_of(db, user, c)} for c in companies]}
 
 
 def _session(db: Session, user: User) -> dict:

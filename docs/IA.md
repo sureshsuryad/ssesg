@@ -52,3 +52,10 @@ auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · 
 - Product footprints: cradle-to-gate per declared unit from bill of materials x Settings factors + allocated Scope 1+2.
 - SDGs: indicative metric-to-goal links (GRI/UNGC approach); not a claim of contribution.
 - Unusual months: highlighted on Monthly data (warning only).
+
+## Consultants (Part 6)
+- /firm: an ESG consulting firm's client board. Start a firm (you become partner), add consultants, onboard clients
+  (company + engagement: service, deadline, lead + optional client contact), then go straight to the client's setup.
+- Board: clients most urgent first, health against the deadline (At risk / Watch / On track / Ready), the four steps,
+  required values missing, approvals waiting, overdue tasks and evidence %, with links to Review, Data tasks, BRSR, Team.
+- Consultants approve in every client without separate invitations; the four-eyes rule still applies.

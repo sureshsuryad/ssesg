@@ -7,6 +7,8 @@ Access rules
   looks exactly like a missing company (404).
 - Changing company data needs a high enough role (viewer < data_entry < approver < admin).
   Platform admins count as admin everywhere.
+- ESG consulting firms: a firm's partners act as admin and its consultants as approver in
+  every client company the firm manages (firm_clients). A company role, if higher, wins.
 - Settings (emission factors, sector weights and benchmarks, scenarios) are shared by every
   company, so only platform admins may change them.
 """
@@ -16,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.database import get_db
-from app.models import Company, Membership, User
+from app.models import Company, FirmClient, FirmMember, Membership, User
 from app.services.auth import ROLE_RANK, read_token
 
 
@@ -62,8 +64,22 @@ def role_of(db: Session, user: User | None, company: Company) -> str | None:
         return None
     if user.is_admin:
         return "admin"
-    return db.scalars(select(Membership.role).where(Membership.user_id == user.id,
-                                                    Membership.company_id == company.id)).first()
+    own = db.scalars(select(Membership.role).where(Membership.user_id == user.id,
+                                                   Membership.company_id == company.id)).first()
+    firm = db.scalars(select(FirmMember.role).join(FirmClient, FirmClient.firm_id == FirmMember.firm_id)
+                      .where(FirmMember.user_id == user.id, FirmClient.company_id == company.id)).first()
+    via_firm = FIRM_ROLE_IN_CLIENT.get(firm) if firm else None
+    roles = [r for r in (own, via_firm) if r]
+    return max(roles, key=lambda r: ROLE_RANK[r]) if roles else None
+
+
+FIRM_ROLE_IN_CLIENT = {"partner": "admin", "consultant": "approver"}
+
+
+def firm_company_ids(user: User):
+    """Subquery: ids of the client companies run by the user's firm."""
+    return (select(FirmClient.company_id).join(FirmMember, FirmMember.firm_id == FirmClient.firm_id)
+            .where(FirmMember.user_id == user.id))
 
 
 def _load(db: Session, company_id: int) -> Company:

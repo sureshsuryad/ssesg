@@ -50,6 +50,13 @@ async function CompanyList() {
   return (
     <>
       <SetupBanner status={status} isAdmin={me.is_admin} />
+      <p className="mb-4 rounded-lg border border-emerald-200 bg-white p-3 text-sm text-gray-700">
+        ESG consultant with several clients?{" "}
+        <Link href="/firm" className="font-medium text-emerald-700 hover:underline">
+          Open the client board
+        </Link>{" "}
+        to run every client from one place.
+      </p>
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-gray-900">

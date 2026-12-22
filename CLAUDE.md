@@ -40,6 +40,9 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 - Insights: unusual months only WARN (modified z-score > 3.5, at least 6 months). Materiality scores and the threshold
   come from the company; material = either dimension at or above the threshold. Product footprints = materials x
   Scope 3 factors from Settings (kg CO2e per unit) + the company's own allocation of Scope 1+2; incomplete if any is missing.
+- Consulting firms (firms, firm_members, firm_clients): partners act as admin and consultants as approver in every
+  client the firm manages (deps.role_of); a person is in at most one firm. The portfolio health is a rule on real
+  counts and the firm's own deadline (services/portfolio.py), never a score. Client contacts never see the firm.
 - New columns need a NEW table (there are no migrations; create_all does not alter existing tables).
 - Sign-in (JWT) on every endpoint except /health, /auth/register, /auth/login and the supplier portal.
   Company endpoints use deps.get_company (any member) or deps.company_role("data_entry"|"approver"|"admin").
@@ -56,10 +59,11 @@ app/services      aggregate, emissions, scoring, quality, frameworks, scenarios,
                   journey (Home progress and the one next step per role), units (exact unit definitions only),
                   monthly (month labels, roll-up, data-owner tasks), brsr (workbook question by question),
                   act (target on-track check, project totals, credits beside gross),
-                  insights (unusual months, SDG view, double materiality, product footprints)
-app/routers       auth, settings, companies, home (profile + next step), data, monthly (months, owners, tasks), brsr (workbook, written answers, assurance pack), act (target details, projects, credits), insights (SDG, materiality, products), imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
+                  insights (unusual months, SDG view, double materiality, product footprints),
+                  portfolio (consulting firm: client health against deadline)
+app/routers       auth, firms (consulting firm team, clients, portfolio board), settings, companies, home (profile + next step), data, monthly (months, owners, tasks), brsr (workbook, written answers, assurance pack), act (target details, projects, credits), insights (SDG, materiality, products), imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
 web/              the website (Next.js); see web/CLAUDE.md
-tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality, test_home, test_monthly, test_brsr, test_act, test_insights,
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality, test_home, test_monthly, test_brsr, test_act, test_insights, test_firms,
                   test_ai_claude_path
 
 ## Commands

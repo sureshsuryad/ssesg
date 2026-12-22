@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import company_role, get_company, require_user
+from app.deps import company_role, firm_company_ids, get_company, require_user
 from app.models import Company, Membership, Site, User
 from app.schemas import CompanyIn, CompanyOut, SiteIn, SiteOut
 from app.services import audit
@@ -25,10 +25,11 @@ def create_company(body: CompanyIn, db: Session = Depends(get_db), user: User = 
 
 @router.get("", response_model=list[CompanyOut])
 def list_companies(db: Session = Depends(get_db), user: User = Depends(require_user)):
-    """The companies you belong to (platform admins see all)."""
+    """The companies you belong to, plus your firm's clients (platform admins see all)."""
     stmt = select(Company).order_by(Company.name)
     if not user.is_admin:
-        stmt = stmt.where(Company.id.in_(select(Membership.company_id).where(Membership.user_id == user.id)))
+        stmt = stmt.where(Company.id.in_(select(Membership.company_id).where(Membership.user_id == user.id))
+                          | Company.id.in_(firm_company_ids(user)))
     return db.scalars(stmt).all()
 
 

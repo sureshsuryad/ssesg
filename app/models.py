@@ -9,9 +9,9 @@ Design:
 - Supplier module: value-chain data for BRSR Core.
 - Settings: every reference number (factors, scenarios, benchmarks, weights) is entered by the user.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Date, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -339,6 +339,38 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(200))
     password_hash: Mapped[str] = mapped_column(String(300))
     is_admin: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Firm(Base):
+    """An ESG consulting firm that runs reporting for several client companies."""
+    __tablename__ = "firms"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class FirmMember(Base):
+    """A person in a firm. partner = admin in every client; consultant = approver in every client.
+    A person belongs to at most one firm."""
+    __tablename__ = "firm_members"
+    __table_args__ = (UniqueConstraint("user_id", name="uq_firm_member_user"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    firm_id: Mapped[int] = mapped_column(ForeignKey("firms.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    role: Mapped[str] = mapped_column(String(20))  # partner | consultant
+
+
+class FirmClient(Base):
+    """A client company the firm works for, with what the firm does for it and by when."""
+    __tablename__ = "firm_clients"
+    __table_args__ = (UniqueConstraint("company_id", name="uq_firm_client_company"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    firm_id: Mapped[int] = mapped_column(ForeignKey("firms.id"), index=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    service: Mapped[str] = mapped_column(String(30), default="brsr")  # brsr | ghg | full | assurance_prep
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
+    lead_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

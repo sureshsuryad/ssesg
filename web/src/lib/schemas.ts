@@ -945,3 +945,61 @@ export const productsSchema = z.object({
   factors: z.array(z.object({ key: z.string(), label: z.string(), unit: z.string().nullable(), method: z.string().nullable() })),
 });
 export type Products = z.infer<typeof productsSchema>;
+
+/** ESG consulting firms. */
+export const firmRoleSchema = z.enum(["partner", "consultant"]);
+export type FirmRole = z.infer<typeof firmRoleSchema>;
+export const myFirmSchema = z.object({
+  firm: z.object({ id: z.number().int(), name: z.string() }).nullable(),
+  role: firmRoleSchema.nullable(),
+  team: z.array(z.object({ user_id: z.number().int(), email: z.string(), name: z.string(), role: firmRoleSchema })),
+  services: z.record(z.string(), z.string()),
+});
+export type MyFirm = z.infer<typeof myFirmSchema>;
+const healthLevel = z.enum(["red", "amber", "green", "done"]);
+export const portfolioSchema = z.object({
+  firm: z.object({ id: z.number().int(), name: z.string() }),
+  fy: z.string(),
+  today: z.string(),
+  summary: z.object({
+    clients: z.number().int(),
+    red: z.number().int(),
+    amber: z.number().int(),
+    green: z.number().int(),
+    done: z.number().int(),
+    waiting_approval: z.number().int(),
+    due_30_days: z.number().int(),
+  }),
+  clients: z.array(
+    z.object({
+      company_id: z.number().int(),
+      name: z.string(),
+      sector: z.string(),
+      service: z.string(),
+      service_label: z.string(),
+      deadline: z.string().nullable(),
+      lead: z.string().nullable(),
+      steps: z.record(z.string(), z.object({ done: z.boolean(), pct: z.number().nullable().optional() })),
+      waiting_approval: z.number().int(),
+      overdue_tasks: z.number().int(),
+      required_missing: z.number().int(),
+      evidence_pct: z.number().nullable(),
+      values: z.number().int(),
+      health: z.object({ level: healthLevel, days_left: z.number().int().nullable(), reason: z.string() }),
+    }),
+  ),
+});
+export type Portfolio = z.infer<typeof portfolioSchema>;
+export type ClientInput = {
+  name: string;
+  sector: string;
+  state?: string;
+  listed: boolean;
+  service: string;
+  deadline: string | null;
+  lead_email: string | null;
+  contact_email?: string;
+  contact_name?: string;
+  contact_password?: string;
+  contact_role?: Role;
+};

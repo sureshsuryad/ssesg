@@ -30,6 +30,10 @@ import {
   myRoleSchema,
   profileSchema,
   homeSchema,
+  myFirmSchema,
+  portfolioSchema,
+  type ClientInput,
+  type FirmRole,
   sdgSchema,
   materialitySchema,
   productsSchema,
@@ -235,6 +239,15 @@ export const api = {
   register: (name: string, email: string, password: string) =>
     call("POST", "/auth/register", sessionSchema, { name, email, password }),
   me: () => get("/auth/me", userSchema),
+  myFirm: () => get("/firms/mine", myFirmSchema),
+  createFirm: (name: string) => call("POST", "/firms", myFirmSchema, { name }),
+  addFirmMember: (firmId: number, body: { email: string; role: FirmRole; name?: string; password?: string }) =>
+    call("POST", `/firms/${firmId}/members`, z.unknown(), body),
+  addClient: (firmId: number, body: ClientInput) =>
+    call("POST", `/firms/${firmId}/clients`, z.object({ company_id: z.number().int(), name: z.string() }), body),
+  updateEngagement: (firmId: number, companyId: number, body: { service: string; deadline: string | null; lead_email: string | null }) =>
+    call("PUT", `/firms/${firmId}/clients/${companyId}`, z.unknown(), body),
+  portfolio: (firmId: number, fy: string) => get(`/firms/${firmId}/portfolio?fy=${encodeURIComponent(fy)}`, portfolioSchema),
 
   // Companies
   companies: () => get("/companies", companiesSchema),

@@ -34,6 +34,9 @@ export async function UserMenu() {
   }
   return (
     <form action={logout} className="flex items-center gap-4 text-sm">
+      <Link href="/firm" className="font-medium text-gray-700 hover:text-gray-900">
+        Consultants
+      </Link>
       <Link href="/settings" className="font-medium text-gray-700 hover:text-gray-900">
         Settings
       </Link>

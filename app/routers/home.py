@@ -78,7 +78,11 @@ def _my_tasks(db: Session, company: Company, fy: str, email: str) -> list[dict]:
 def home(fy: str = Query(pattern=FY_PATTERN), company: Company = Depends(get_company), db: Session = Depends(get_db),
          user: User = Depends(require_user)):
     """The reporting journey for one year and the ONE next step for the signed-in person."""
-    role = role_of(db, user, company) or "viewer"
+    return journey_for(db, company, fy, user.email, role_of(db, user, company) or "viewer")
+
+
+def journey_for(db: Session, company: Company, fy: str, email: str, role: str) -> dict:
+    """Home's journey for one company and person (also used by the consulting firm's portfolio)."""
     catalogue = metrics()
     rows = db.scalars(select(MetricValue).where(MetricValue.company_id == company.id, MetricValue.fy == fy)).all()
     filled_codes = {r.metric_code for r in rows}
@@ -94,12 +98,13 @@ def home(fy: str = Query(pattern=FY_PATTERN), company: Company = Depends(get_com
         collect={"filled": len(filled_codes & set(catalogue)), "total_metrics": len(catalogue),
                  "required_missing": [m["label"] for c, m in catalogue.items()
                                       if m.get("required") and c not in filled_codes],
-                 "drafts_mine": sum(r.status == "draft" and r.updated_by == user.email for r in rows),
+                 "drafts_mine": sum(r.status == "draft" and r.updated_by == email for r in rows),
                  "drafts": sum(r.status == "draft" for r in rows),
-                 "overdue_mine": sum(t["state"] == "overdue" for t in _my_tasks(db, company, fy, user.email))},
+                 "overdue_mine": sum(t["state"] == "overdue" for t in _my_tasks(db, company, fy, email))},
         review={"rows": len(rows), "submitted": sum(r.status == "submitted" for r in rows),
                 "approved": sum(r.status == "approved" for r in rows),
-                "rejected_mine": sum(r.status == "rejected" and r.updated_by == user.email for r in rows),
+                "rejected_mine": sum(r.status == "rejected" and r.updated_by == email for r in rows),
                 "quality_errors": ctx["quality"]["errors"], "evidence_pct": ev["evidence_coverage_pct"]},
         report={"brsr_core_pct": core, "ready_to_report": ctx["quality"]["ready_to_report"] and bool(rows)},
-    ) | {"profile": profile_of(db, company.id)}
+    ) | {"profile": profile_of(db, company.id),
+         "required_missing": len([1 for c, m in catalogue.items() if m.get("required") and c not in filled_codes])}
