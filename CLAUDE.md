@@ -5,7 +5,7 @@ The full product brief is Part A of BUILD_PROMPT.md. Read it before any large ch
 ## What this is
 India-first ESG platform: data entered once on screen -> emissions, ESG score (0-100), data checks,
 BRSR / BRSR Core / GRI / TCFD coverage and Word reports, scenario analysis, targets, AI assistant,
-supplier portal, approvals and a hash-chained audit trail.
+supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-chained audit trail.
 
 ## Non-negotiable rules
 - NO DUMMY DATA. No sample companies, seed scripts, demo or placeholder values anywhere in the product.
@@ -13,7 +13,9 @@ supplier portal, approvals and a hash-chained audit trail.
   scenario inputs, benchmarks, weights, kWh-per-litre) on Settings / Scenarios, stored in the Setting table
   with source and year.
 - Never guess. If a value is missing, return a message naming it and where to enter it; mark results incomplete.
-- app/data holds STRUCTURE only (metrics.json, kpis.json). No numbers used in calculations.
+- app/data holds STRUCTURE only (metrics.json, kpis.json, scope3_categories.json). No numbers used in calculations.
+- Scope 3 factors live in the Setting table ("scope3_factors"); Scope 3 is reported separately from Scope 1+2,
+  and a category with no lines is "not reported", never zero.
 - Test inputs live only in tests/conftest.py and go in through the API.
 - AI only suggests: at most DRAFT values (entry_method "ai_extracted"). Prompts contain only this company's
   data and forbid inventing figures. Every AI feature has an offline mode.
@@ -27,11 +29,11 @@ supplier portal, approvals and a hash-chained audit trail.
 - After every change run: python -m pytest -q and fix all failures. Explain changes in plain English.
 
 ## Structure
-app/data          metrics.json, kpis.json (structure)
-app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context
-app/routers       auth, settings, companies, data, analytics, scenarios, reports, ai, suppliers, audit_routes
+app/data          metrics.json, kpis.json, scope3_categories.json (structure)
+app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context, scope3
+app/routers       auth, settings, companies, data, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
 web/              the website (Next.js); see web/CLAUDE.md
-tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_ai_claude_path
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_ai_claude_path
 
 ## Commands
 pip install -r requirements.txt

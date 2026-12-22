@@ -177,3 +177,46 @@ export async function deleteScenario(_: ActionState, form: FormData): Promise<Ac
     return actionError(e);
   }
 }
+
+const scope3FactorInput = z
+  .object({
+    key: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2, "Enter a short id, e.g. road_freight_tkm")
+      .max(60)
+      .regex(/^[a-z0-9_]+$/, "Use lower-case letters, numbers and _ in the id"),
+    label: z.string().trim().min(3, "Enter a name, e.g. Road freight, diesel truck").max(120),
+    method: z.enum(["activity", "spend"], { message: "Choose activity-based or spend-based" }),
+    unit: z.string().trim().min(1, "Enter the unit of the quantity, e.g. tonne-km").max(30),
+    value: z.coerce.number({ message: "Enter the factor as a number" }).finite().min(0, "A factor cannot be negative"),
+    source: z.string().trim().min(3, "Enter the source (at least 3 characters)").max(200),
+    year: z.coerce.number().int().min(2000, "Enter the year of the source").max(thisYear + 1),
+  })
+  .refine((f) => f.method !== "spend" || f.unit === "INR", {
+    message: "Spend-based factors are per INR: set the unit to INR",
+    path: ["unit"],
+  });
+
+export async function saveScope3Factor(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const f = scope3FactorInput.parse(Object.fromEntries(form));
+    await api.saveScope3Factor(f);
+    refresh();
+    return { ok: true, message: `Saved ${f.label}.` };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+export async function deleteScope3Factor(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { key } = z.object({ key: z.string().min(1) }).parse(Object.fromEntries(form));
+    await api.deleteScope3Factor(key);
+    refresh();
+    return { ok: true, message: "Removed." };
+  } catch (e) {
+    return actionError(e);
+  }
+}

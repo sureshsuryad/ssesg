@@ -6,12 +6,19 @@ import { ApiProblem } from "@/components/ApiProblem";
 import { Card } from "@/components/Card";
 import { api } from "@/lib/api";
 import { fetchOr } from "@/lib/companyContext";
-import { PILLAR_NAMES, formatNumber } from "@/lib/format";
+import { PILLAR_NAMES, formatFactor, formatNumber } from "@/lib/format";
 import { PILLARS } from "@/lib/schemas";
 import { HAZARD_LABELS } from "@/lib/settingsForm";
 import { getToken } from "@/lib/session";
 
-import { DeleteScenarioButton, FactorRow, ScenarioForm, SectorForm } from "./SettingsForms";
+import {
+  DeleteScenarioButton,
+  DeleteScope3FactorButton,
+  FactorRow,
+  ScenarioForm,
+  Scope3FactorForm,
+  SectorForm,
+} from "./SettingsForms";
 
 const pick = (v: string | string[] | undefined) => (typeof v === "string" ? v.trim().toLowerCase() : "");
 
@@ -28,6 +35,7 @@ async function Content({ searchParams }: Pick<PageProps<"/settings">, "searchPar
   const canEdit = me.is_admin;
   const sectors = Object.entries(settings.sectors).sort(([a], [b]) => a.localeCompare(b));
   const scenarios = Object.entries(settings.scenarios).sort(([a], [b]) => a.localeCompare(b));
+  const scope3Factors = Object.entries(settings.scope3_factors).sort(([a], [b]) => a.localeCompare(b));
 
   return (
     <>
@@ -225,6 +233,60 @@ async function Content({ searchParams }: Pick<PageProps<"/settings">, "searchPar
               </h3>
               <p className="mb-4 text-sm text-gray-600">The NGFS Scenario Explorer is the usual source.</p>
               <ScenarioForm scenarioKey={editScenario} current={settings.scenarios[editScenario]} />
+            </div>
+          )}
+        </Card>
+
+        <Card title="4. Scope 3 factors (value chain)">
+          <p className="mb-3 text-sm text-gray-600">
+            Used on each company&apos;s Scope 3 page. Activity-based factors multiply a physical quantity (e.g.
+            tonne-km); spend-based factors multiply money spent in INR and give a rough estimate. Supplier-specific
+            figures need no factor.
+          </p>
+          {scope3Factors.length === 0 ? (
+            <p className="text-sm text-amber-900">
+              No Scope 3 factor yet. Companies can still enter supplier-specific figures.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[36rem] text-left text-sm" data-testid="scope3-factors">
+                <thead className="text-xs text-gray-600">
+                  <tr>
+                    <th className="py-1 font-medium">Name (id)</th>
+                    <th className="py-1 font-medium">Method</th>
+                    <th className="py-1 text-right font-medium">kg CO2e per unit</th>
+                    <th className="py-1 font-medium">Source</th>
+                    {canEdit && <th className="py-1" />}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {scope3Factors.map(([key, f]) => (
+                    <tr key={key}>
+                      <td className="py-2">
+                        {f.label} <span className="text-xs text-gray-500">({key})</span>
+                      </td>
+                      <td className="py-2">{f.method === "spend" ? "Spend-based" : "Activity-based"}</td>
+                      <td className="py-2 text-right tabular-nums">
+                        {formatFactor(f.value)} <span className="text-xs text-gray-500">/ {f.unit}</span>
+                      </td>
+                      <td className="py-2 text-gray-700">
+                        {f.source}, {f.year}
+                      </td>
+                      {canEdit && (
+                        <td className="py-2 text-right">
+                          <DeleteScope3FactorButton factorKey={key} label={f.label} />
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {canEdit && (
+            <div className="mt-6 border-t border-gray-100 pt-5">
+              <h3 className="mb-3 font-medium text-gray-900">Add a Scope 3 factor</h3>
+              <Scope3FactorForm />
             </div>
           )}
         </Card>

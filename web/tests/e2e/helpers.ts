@@ -3,6 +3,7 @@ import { type Page, expect } from "@playwright/test";
 export { E2E_ADMIN } from "./admin";
 
 export async function signIn(page: Page, email: string, password: string) {
+  await page.context().clearCookies(); // switch user even when someone is already signed in
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

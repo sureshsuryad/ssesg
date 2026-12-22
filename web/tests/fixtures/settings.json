@@ -187,5 +187,23 @@
    },
    "hazard_uplift_pct": {}
   }
+ },
+ "scope3_factors": {
+  "road_freight_tkm": {
+   "label": "Road freight, diesel truck",
+   "method": "activity",
+   "unit": "tonne-km",
+   "value": 0.1,
+   "source": "test input",
+   "year": 2025
+  },
+  "steel_spend": {
+   "label": "Steel products (spend)",
+   "method": "spend",
+   "unit": "INR",
+   "value": 0.0005,
+   "source": "test input",
+   "year": 2025
+  }
  }
 }

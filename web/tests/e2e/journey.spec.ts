@@ -217,6 +217,92 @@ test("dashboard, scenarios, reports and audit use the entered numbers", async ({
   await expect(page.getByRole("cell", { name: checker.email }).first()).toBeVisible();
 });
 
+test("Scope 3: factors from Settings, three methods, a supplier's answer and four-eyes approval", async ({ page }) => {
+  const scope3 = `${companyUrl}/scope3?fy=FY2025-26`;
+
+  // Before any Scope 3 factor exists: activity and spend lines cannot be calculated, and the page says so
+  await signIn(page, maker.email, maker.password);
+  await page.goto(scope3);
+  await expect(page.getByTestId("scope3-total")).toHaveText("Not reported");
+  const form = page.getByTestId("scope3-entry-form");
+  await expect(form.getByTestId("scope3-no-factor")).toBeVisible();
+  await form.getByLabel("Category").selectOption("6");
+  await form.getByRole("radio", { name: /Supplier-specific/ }).check();
+  await form.getByLabel("Description").fill("Air travel (agency's figure)");
+  await form.getByLabel("Supplier's figure (tCO2e)").fill("12.5");
+  await form.getByRole("button", { name: "Add as draft" }).click();
+  await expect(page.getByTestId("scope3-total")).toHaveText("12.5");
+
+  // The platform admin adds an activity-based factor with its source and year
+  await signIn(page, E2E_ADMIN.email, E2E_ADMIN.password);
+  await page.goto("/settings");
+  const f = page.getByTestId("scope3-factor-form");
+  await f.getByLabel("Short id").fill("road_freight_tkm");
+  await f.getByLabel("Name").fill("Road freight, diesel truck");
+  await f.getByLabel("Unit of the quantity").fill("tonne-km");
+  await f.getByLabel("Factor (kg CO2e per unit)").fill("0.1");
+  await f.getByLabel("Year of the source").fill("2025");
+  await f.getByRole("textbox", { name: /^Source/ }).fill("E2E test input");
+  await f.getByRole("button", { name: "Save Scope 3 factor" }).click();
+  await expect(page.getByText("Saved Road freight, diesel truck.")).toBeVisible();
+  await expect(page.getByTestId("scope3-factors")).toContainText("road_freight_tkm");
+
+  // An activity-based line uses that factor: 200,000 tonne-km x 0.1 / 1000 = 20 tCO2e
+  await signIn(page, maker.email, maker.password);
+  await page.goto(scope3);
+  await form.getByLabel("Category").selectOption("4");
+  await form.getByRole("combobox", { name: /^Factor from Settings/ }).selectOption("road_freight_tkm");
+  await form.getByLabel("Description").fill("Inbound yarn transport");
+  await form.getByLabel("Quantity (tonne-km)").fill("200,000");
+  await form.getByRole("button", { name: "Add as draft" }).click();
+  await expect(page.getByTestId("scope3-total")).toHaveText("32.5");
+  await expect(page.getByTestId("scope3-lines")).toContainText("E2E test input, 2025");
+
+  // A supplier answers through its private link; the answer becomes a draft line (7.5 tCO2e)
+  await page.goto(`${companyUrl}/suppliers`);
+  await page.getByLabel("Supplier name").fill("Noyyal Dyeing");
+  await page.getByLabel("Yearly spend (INR crore)").fill("2");
+  await page.getByRole("button", { name: "Invite supplier" }).click();
+  const link = (await page.getByTestId("portal-link").textContent())?.trim() ?? "";
+  expect(link).toContain("/supplier/");
+  const portal = await page.context().newPage();
+  await portal.goto(link);
+  await portal.getByLabel("Emissions of the goods and services you supplied to us last year").fill("7.5");
+  await portal.getByRole("button", { name: "Send answers" }).click();
+  await expect(portal.getByRole("status")).toBeVisible();
+  await portal.close();
+  await page.reload();
+  await expect(page.getByText("7.50 tCO2e supplied to you")).toBeVisible();
+  await page.getByLabel("Year for Noyyal Dyeing").selectOption("FY2025-26");
+  await page.getByLabel("Scope 3 category for Noyyal Dyeing").selectOption("1");
+  await page.getByRole("button", { name: "Add to Scope 3" }).click();
+  await expect(page.getByText("Added to Scope 3 for FY2025-26 as a draft.")).toBeVisible();
+
+  // 12.5 + 20 + 7.5 = 40 tCO2e. The maker sends all lines for approval but cannot approve them
+  await page.goto(scope3);
+  await expect(page.getByTestId("scope3-total")).toHaveText("40.0");
+  await expect(page.getByTestId("scope3-mix-supplier")).toHaveText("50.0%");
+  const lines = page.getByTestId("scope3-lines");
+  await page.waitForLoadState("networkidle"); // tick boxes once the page's script has loaded
+  for (const box of await lines.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: /Send 3 for approval/ }).click();
+  await expect(page.getByText("Sent for approval: 3 lines.")).toBeVisible();
+  for (const box of await lines.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: /Approve 3/ }).click();
+  await expect(page.getByText(/four-eyes rule/).first()).toBeVisible();
+
+  // The approver approves; the dashboard and reports then carry Scope 3
+  await signIn(page, checker.email, checker.password);
+  await page.goto(scope3);
+  await page.waitForLoadState("networkidle");
+  for (const box of await lines.getByRole("checkbox").all()) await box.check();
+  await page.getByRole("button", { name: /Approve 3/ }).click();
+  await expect(page.getByText("Approved: 3 lines.")).toBeVisible();
+  await expect(lines.getByText("Approved")).toHaveCount(3);
+  await page.goto(`${companyUrl}?fy=FY2025-26`);
+  await expect(page.getByTestId("dashboard-scope3")).toHaveText("40.0 t");
+});
+
 test("other people cannot see a private company", async ({ page }) => {
   // Not signed in: sent to the sign-in page
   await page.goto(companyUrl);

@@ -74,3 +74,34 @@ describe("API response schemas", () => {
     expect(fySchema.safeParse("2025").success).toBe(false);
   });
 });
+
+import scope3 from "../fixtures/scope3.json";
+import scope3Categories from "../fixtures/scope3_categories.json";
+import scope3Entries from "../fixtures/scope3_entries.json";
+import { scope3CategoriesSchema, scope3EntriesSchema, scope3SummarySchema } from "@/lib/schemas";
+
+describe("Scope 3 response schemas", () => {
+  it("parse the real 15-category structure", () => {
+    const s = scope3CategoriesSchema.parse(scope3Categories);
+    expect(s.categories.map((c) => c.category)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(s.methods.map((m) => m.method).sort()).toEqual(["activity", "spend", "supplier"]);
+  });
+
+  it("parse a real Scope 3 summary and its entries", () => {
+    const s = scope3SummarySchema.parse(scope3);
+    expect(s.total_tco2e).toBe(37.5);
+    expect(s.complete).toBe(true);
+    expect(s.categories.find((c) => c.category === 4)?.tco2e).toBe(20);
+    expect(s.categories_not_reported).toHaveLength(13);
+    expect(s.method_mix.find((m) => m.method === "spend")?.share_pct).toBe(13.3);
+    const entries = scope3EntriesSchema.parse(scope3Entries);
+    expect(entries).toHaveLength(3);
+    expect(entries.every((e) => e.status === "draft")).toBe(true);
+  });
+
+  it("read Scope 3 factors from settings", () => {
+    const s = settingsSchema.parse(settings);
+    expect(s.scope3_factors.road_freight_tkm.unit).toBe("tonne-km");
+    expect(settingsSchema.parse({ ...settings, scope3_factors: undefined }).scope3_factors).toEqual({});
+  });
+});

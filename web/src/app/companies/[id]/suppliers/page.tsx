@@ -5,9 +5,10 @@ import { Card } from "@/components/Card";
 import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
-import { formatInrCrore, formatNumber, formatPct } from "@/lib/format";
+import { formatInrCrore, formatNumber, formatPct, defaultYear, selectableYears } from "@/lib/format";
 
 import { InviteForm } from "./InviteForm";
+import { ToScope3Form } from "./ToScope3Form";
 
 const RISK_STYLE = {
   low: "bg-emerald-50 text-emerald-800",
@@ -19,11 +20,14 @@ const RISK_STYLE = {
 async function Content({ params }: Pick<PageProps<"/companies/[id]/suppliers">, "params">) {
   const ctx = await loadCompany(params);
   if ("problem" in ctx) return <ApiProblem message={ctx.problem} />;
-  const loaded = await fetchOr(() => Promise.all([api.suppliers(ctx.id), api.supplierSummary(ctx.id)]));
+  const loaded = await fetchOr(() =>
+    Promise.all([api.suppliers(ctx.id), api.supplierSummary(ctx.id), api.years(ctx.id), api.scope3Categories()]),
+  );
   if ("problem" in loaded) return <ApiProblem message={loaded.problem} />;
-  const [suppliers, summary] = loaded.data;
+  const [suppliers, summary, years, structure] = loaded.data;
+  const scope3Years = selectableYears(years).slice().reverse();
+  const canInvite = can(ctx.access.role, "data_entry");
   {
-    const canInvite = can(ctx.access.role, "data_entry");
     return (
       <>
         <CompanyHeader ctx={ctx} title="Suppliers (value chain)" />
@@ -74,7 +78,26 @@ async function Content({ params }: Pick<PageProps<"/companies/[id]/suppliers">, 
                           </span>
                         </td>
                         <td className="p-3 text-right tabular-nums">{formatInrCrore(s.annual_spend_inr)}</td>
-                        <td className="p-3 capitalize">{s.status === "responded" ? "Answered" : "Invited, waiting"}</td>
+                        <td className="p-3">
+                          {s.status === "responded" ? "Answered" : "Invited, waiting"}
+                          {typeof s.responses.allocated_tco2e === "number" && (
+                            <span className="block text-xs text-gray-500">
+                              {formatNumber(s.responses.allocated_tco2e, 2)} tCO2e supplied to you
+                            </span>
+                          )}
+                          {canInvite && typeof s.responses.allocated_tco2e === "number" && (
+                            <div className="mt-1">
+                              <ToScope3Form
+                                companyId={ctx.id}
+                                supplierId={s.id}
+                                supplierName={s.name}
+                                years={scope3Years}
+                                defaultFy={defaultYear(years)}
+                                categories={structure.categories}
+                              />
+                            </div>
+                          )}
+                        </td>
                         <td className="p-3">
                           <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${RISK_STYLE[s.risk]}`}>
                             {s.risk}

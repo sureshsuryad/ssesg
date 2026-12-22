@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_company
 from app.models import Company, Site
-from app.services import aggregate, reports, scenarios
+from app.services import aggregate, reports, scenarios, scope3
 
 router = APIRouter(prefix="/companies/{company_id}/reports", tags=["5. Reports (Word)"])
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -33,14 +33,16 @@ def _values(db, company, fy, approved_only):
 def brsr_report(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
                 db: Session = Depends(get_db)):
     values = _values(db, company, fy, approved_only)
-    return _file(reports.brsr(company.name, fy, values), f"BRSR-draft-{_slug(company.name)}-{fy}.docx")
+    s3 = scope3.calculate(aggregate.scope3_entries(db, company.id, fy, approved_only))
+    return _file(reports.brsr(company.name, fy, values, s3=s3), f"BRSR-draft-{_slug(company.name)}-{fy}.docx")
 
 
 @router.get("/gri")
 def gri_report(fy: str, approved_only: bool = False, company: Company = Depends(get_company),
                db: Session = Depends(get_db)):
     values = _values(db, company, fy, approved_only)
-    return _file(reports.gri_index(company.name, fy, values), f"GRI-index-{_slug(company.name)}-{fy}.docx")
+    s3 = scope3.calculate(aggregate.scope3_entries(db, company.id, fy, approved_only))
+    return _file(reports.gri_index(company.name, fy, values, s3=s3), f"GRI-index-{_slug(company.name)}-{fy}.docx")
 
 
 @router.get("/tcfd")

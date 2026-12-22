@@ -107,6 +107,7 @@ export const dashboardSchema = z.object({
     ready_to_report: z.boolean(),
   }),
   framework_coverage: z.record(z.string(), z.number()),
+  scope3: z.lazy(() => scope3DashboardSchema).optional(),
 });
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
@@ -360,6 +361,7 @@ export const settingsSchema = z.object({
   emission_factors: z.record(z.string(), storedFactorSchema),
   sectors: z.record(z.string(), sectorSettingsSchema),
   scenarios: z.record(z.string(), scenarioSettingsSchema),
+  scope3_factors: z.record(z.string(), z.lazy(() => scope3FactorSchema)).default({}),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -390,3 +392,97 @@ export const setupStatusSchema = z.object({
   steps: z.array(z.object({ step: z.string(), done: z.boolean(), detail: z.string() })),
 });
 export type SetupStatus = z.infer<typeof setupStatusSchema>;
+
+// Scope 3 (value chain): 15 GHG Protocol categories, three methods, factors entered in Settings
+
+export const SCOPE3_METHODS = ["supplier", "activity", "spend"] as const;
+export const scope3MethodSchema = z.enum(SCOPE3_METHODS);
+export type Scope3Method = z.infer<typeof scope3MethodSchema>;
+
+export const scope3FactorSchema = z.object({
+  label: z.string(),
+  method: z.enum(["activity", "spend"]),
+  unit: z.string(),
+  value: z.number(),
+  source: z.string(),
+  year: z.number().int(),
+});
+export type Scope3Factor = z.infer<typeof scope3FactorSchema>;
+
+export const scope3CategoriesSchema = z.object({
+  categories: z.array(
+    z.object({ category: z.number().int(), label: z.string(), direction: z.string(), examples: z.string() }),
+  ),
+  methods: z.array(
+    z.object({
+      method: scope3MethodSchema,
+      label: z.string(),
+      quality: z.string(),
+      uncertainty: z.string(),
+      help: z.string(),
+    }),
+  ),
+});
+export type Scope3Categories = z.infer<typeof scope3CategoriesSchema>;
+
+export const scope3EntrySchema = z.object({
+  id: z.number().int(),
+  fy: z.string(),
+  category: z.number().int(),
+  method: scope3MethodSchema,
+  description: z.string(),
+  quantity: z.number(),
+  unit: z.string(),
+  factor_key: z.string().nullable(),
+  supplier_id: z.number().int().nullable(),
+  note: z.string().nullable(),
+  status: z.enum(VALUE_STATUSES),
+  updated_by: z.string(),
+});
+export const scope3EntriesSchema = z.array(scope3EntrySchema);
+export type Scope3Entry = z.infer<typeof scope3EntrySchema>;
+
+const scope3MissingSchema = z.object({ factor_key: z.string(), method: z.string(), entries: z.number().int() });
+const scope3CategoryTotalSchema = z.object({
+  category: z.number().int(),
+  label: z.string(),
+  direction: z.string(),
+  tco2e: z.number(),
+  entries: z.number().int(),
+  share_pct: z.number().nullable(),
+  methods: z.record(z.string(), z.number()),
+});
+const scope3MixSchema = z.object({
+  method: scope3MethodSchema,
+  label: z.string(),
+  quality: z.string(),
+  uncertainty: z.string(),
+  tco2e: z.number(),
+  share_pct: z.number().nullable(),
+});
+
+export const scope3DashboardSchema = z.object({
+  total_tco2e: z.number(),
+  entries: z.number().int(),
+  complete: z.boolean(),
+  missing_factors: z.array(scope3MissingSchema),
+  categories: z.array(scope3CategoryTotalSchema),
+  method_mix: z.array(scope3MixSchema),
+});
+
+export const scope3SummarySchema = scope3DashboardSchema.extend({
+  fy: z.string(),
+  categories_not_reported: z.array(z.object({ category: z.number().int(), label: z.string() })),
+  lines: z.array(
+    z.object({
+      id: z.number().int().nullable(),
+      tco2e: z.number().nullable(),
+      factor: z.number().nullable(),
+      factor_unit: z.string().nullable(),
+      source: z.string().nullable(),
+      factor_year: z.number().int().nullable(),
+    }),
+  ),
+  note: z.string(),
+});
+export type Scope3Summary = z.infer<typeof scope3SummarySchema>;

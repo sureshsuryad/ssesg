@@ -88,6 +88,23 @@ class ScenarioIn(BaseModel):
         return self
 
 
+class Scope3FactorIn(BaseModel):
+    key: str = Field(min_length=2, max_length=60, pattern=r"^[a-z0-9_]+$",
+                     description="Short id, e.g. road_freight_tkm. Lower case letters, digits and _")
+    label: str = Field(min_length=3, max_length=120, description="e.g. Road freight, diesel truck")
+    method: str = Field(pattern=r"^(activity|spend)$")
+    unit: str = Field(min_length=1, max_length=30, description="Unit of the quantity, e.g. tonne-km. INR for spend")
+    value: float = Field(ge=0, description="kg CO2e per unit")
+    source: str = Field(min_length=3, max_length=200)
+    year: int = Field(ge=2000, le=2100)
+
+    @model_validator(mode="after")
+    def spend_is_inr(self):
+        if self.method == "spend" and self.unit != "INR":
+            raise ValueError("Spend-based factors are per INR: set unit to INR")
+        return self
+
+
 def _load(db: Session, key: str) -> Setting:
     row = db.get(Setting, key)
     if row is None:
@@ -98,7 +115,8 @@ def _load(db: Session, key: str) -> Setting:
 
 @router.get("")
 def all_settings(db: Session = Depends(get_db)):
-    return {k: (db.get(Setting, k).value if db.get(Setting, k) else {}) for k in ("emission_factors", "sectors", "scenarios")}
+    keys = ("emission_factors", "sectors", "scenarios", "scope3_factors")
+    return {k: (db.get(Setting, k).value if db.get(Setting, k) else {}) for k in keys}
 
 
 @router.get("/kpis")
@@ -183,6 +201,35 @@ def delete_scenario(key: str, db: Session = Depends(get_db), user: User = Depend
     before = value.pop(key)
     row.value = value
     audit.log(db, user.email, "delete", "setting:scenario", key, None, before=before)
+    db.commit()
+    return value
+
+
+@router.put("/scope3-factors")
+def set_scope3_factor(body: Scope3FactorIn, db: Session = Depends(get_db),
+                      user: User = Depends(require_platform_admin)):
+    """Add or replace one Scope 3 factor (activity-based per physical unit, or spend-based per INR)."""
+    row = _load(db, "scope3_factors")
+    value = dict(row.value or {})
+    before = value.get(body.key)
+    value[body.key] = body.model_dump(exclude={"key"})
+    row.value = value
+    row.updated_by = user.email
+    audit.log(db, user.email, "update", "setting:scope3_factor", body.key, None, before=before, after=value[body.key])
+    db.commit()
+    return value[body.key]
+
+
+@router.delete("/scope3-factors/{key}")
+def delete_scope3_factor(key: str, db: Session = Depends(get_db), user: User = Depends(require_platform_admin)):
+    """Entries that use it stay, and show as 'factor missing' until a factor with this key is added again."""
+    row = _load(db, "scope3_factors")
+    value = dict(row.value or {})
+    if key not in value:
+        raise HTTPException(404, "No Scope 3 factor with that key")
+    before = value.pop(key)
+    row.value = value
+    audit.log(db, user.email, "delete", "setting:scope3_factor", key, None, before=before)
     db.commit()
     return value
 

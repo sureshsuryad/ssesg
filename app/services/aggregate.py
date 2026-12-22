@@ -48,3 +48,20 @@ def previous_fy(fy: str) -> str:
     """FY2025-26 -> FY2024-25"""
     start = int(fy[2:6]) - 1
     return f"FY{start}-{str(start + 1)[-2:]}"
+
+
+def scope3_entry_dict(e) -> dict:
+    return {"id": e.id, "fy": e.fy, "category": e.category, "method": e.method, "description": e.description,
+            "quantity": e.quantity, "unit": e.unit, "factor_key": e.factor_key, "supplier_id": e.supplier_id,
+            "source_document_id": e.source_document_id, "note": e.note, "status": e.status,
+            "updated_by": e.updated_by}
+
+
+def scope3_entries(db: Session, company_id: int, fy: str, approved_only: bool = False) -> list[dict]:
+    """The company's Scope 3 entries for a year (only approved ones when approved_only)."""
+    from app.models import Scope3Entry
+
+    stmt = select(Scope3Entry).where(Scope3Entry.company_id == company_id, Scope3Entry.fy == fy)
+    if approved_only:
+        stmt = stmt.where(Scope3Entry.status == "approved")
+    return [scope3_entry_dict(e) for e in db.scalars(stmt.order_by(Scope3Entry.category, Scope3Entry.id)).all()]

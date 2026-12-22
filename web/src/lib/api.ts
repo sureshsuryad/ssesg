@@ -28,9 +28,15 @@ import {
   type Role,
   scenarioResultSchema,
   type ScenarioSettings,
+  type Scope3Factor,
+  type Scope3Method,
   type SectorSettings,
   sessionSchema,
   settingsSchema,
+  scope3CategoriesSchema,
+  scope3EntriesSchema,
+  scope3EntrySchema,
+  scope3SummarySchema,
   setupStatusSchema,
   siteSchema,
   sitesSchema,
@@ -171,6 +177,16 @@ export type Levers = {
   kwh_per_litre_replaced?: number;
 };
 export type FactorInput = { metric_code: string; value: number; source: string; year: number };
+export type Scope3FactorInput = Scope3Factor & { key: string };
+export type Scope3EntryInput = {
+  fy: string;
+  category: number;
+  method: Scope3Method;
+  description: string;
+  quantity: number;
+  factor_key?: string;
+  note?: string;
+};
 export type SiteInput = { name: string; city?: string; state?: string; hazards: string[] };
 
 export const api = {
@@ -206,6 +222,9 @@ export const api = {
   saveScenario: (key: string, body: ScenarioSettings) =>
     call("PUT", `/settings/scenarios/${encodeURIComponent(key)}`, z.unknown(), body),
   deleteScenario: (key: string) => call("DELETE", `/settings/scenarios/${encodeURIComponent(key)}`, z.unknown()),
+  saveScope3Factor: (body: Scope3FactorInput) => call("PUT", "/settings/scope3-factors", z.unknown(), body),
+  deleteScope3Factor: (key: string) =>
+    call("DELETE", `/settings/scope3-factors/${encodeURIComponent(key)}`, z.unknown()),
   settingsAudit: (limit = 50) => get(`/audit/settings?limit=${limit}`, auditSchema),
   years: (id: number) => get(`${c(id)}/years`, yearsSchema),
 
@@ -233,6 +252,18 @@ export const api = {
   addTarget: (id: number, body: { name: string; base_fy: string; target_year: number; reduction_pct: number }) =>
     call("POST", `${c(id)}/targets`, z.object({ id: z.number().int() }), body),
   deleteTarget: (id: number, targetId: number) => call("DELETE", `${c(id)}/targets/${targetId}`, nothing),
+
+  // Scope 3 (value chain)
+  scope3Categories: () => get("/scope3/categories", scope3CategoriesSchema),
+  scope3: (id: number, fy: string) => get(`${c(id)}/scope3${fyQuery(fy)}`, scope3SummarySchema),
+  scope3Entries: (id: number, fy: string) => get(`${c(id)}/scope3/entries${fyQuery(fy)}`, scope3EntriesSchema),
+  addScope3Entry: (id: number, body: Scope3EntryInput) =>
+    call("POST", `${c(id)}/scope3/entries`, scope3EntrySchema, body),
+  deleteScope3Entry: (id: number, entryId: number) => call("DELETE", `${c(id)}/scope3/entries/${entryId}`, nothing),
+  changeScope3Status: (id: number, action: "submit" | "approve" | "reject", entryIds: number[], comment?: string) =>
+    call("POST", `${c(id)}/scope3/entries/${action}`, scope3EntriesSchema, { entry_ids: entryIds, comment }),
+  supplierToScope3: (id: number, supplierId: number, fy: string, category: number) =>
+    call("POST", `${c(id)}/suppliers/${supplierId}/scope3`, scope3EntrySchema, { fy, category }),
 
   // Team
   members: (id: number) => get(`${c(id)}/members`, membersSchema),

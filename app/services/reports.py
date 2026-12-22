@@ -50,7 +50,25 @@ def _save(d: Document) -> bytes:
     return buf.getvalue()
 
 
-def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) -> bytes:
+def _scope3_rows(s3: dict) -> list[list[str]]:
+    rows = [[f"Scope 3 category {c['category']}: {c['label']}", _fmt(c["tco2e"]), "tCO2e"] for c in s3["categories"]]
+    rows.append(["Scope 3 total (reported categories)", _fmt(s3["total_tco2e"]), "tCO2e"])
+    return rows
+
+
+def _scope3_notes(d: Document, s3: dict) -> None:
+    mix = ", ".join(f"{m['label']} {m['share_pct']}%" for m in s3["method_mix"] if m["share_pct"])
+    if mix:
+        d.add_paragraph(f"Scope 3 calculation methods (share of tCO2e): {mix}.")
+    if s3["categories_not_reported"]:
+        d.add_paragraph("Scope 3 categories not reported: " +
+                        ", ".join(f"{c['category']}. {c['label']}" for c in s3["categories_not_reported"]) + ".")
+    if s3["missing_factors"]:
+        d.add_paragraph("Scope 3 incomplete - no factor in Settings for: " +
+                        ", ".join(m["factor_key"] for m in s3["missing_factors"]))
+
+
+def brsr(company: str, fy: str, values: dict, narratives: dict | None = None, s3: dict | None = None) -> bytes:
     cat = metrics()
     em = emissions.calculate(values)
     d = _doc("Business Responsibility and Sustainability Report (Draft)", company, fy)
@@ -81,7 +99,11 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) ->
         ["Scope 2 emissions (market-based)", _fmt(em["scope2_market_tco2e"]), "tCO2e"],
         ["GHG intensity per INR crore revenue", _fmt(em["intensity_t_per_inr_crore"]), "tCO2e/INR crore"],
     ]
+    if s3 and s3["entries"]:
+        env_rows += _scope3_rows(s3)
     _table(d, ["Indicator", "Value", "Unit"], env_rows)
+    if s3 and s3["entries"]:
+        _scope3_notes(d, s3)
 
     d.add_heading("Principles 3 and 5 - Employees and human rights", level=2)
     _table(d, ["Indicator", "Value", "Unit"], [[cat[c]["label"], _fmt(values.get(c)), cat[c]["unit"]]
@@ -100,7 +122,7 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None) ->
     return _save(d)
 
 
-def gri_index(company: str, fy: str, values: dict) -> bytes:
+def gri_index(company: str, fy: str, values: dict, s3: dict | None = None) -> bytes:
     d = _doc("GRI Content Index (Draft)", company, fy)
     d.add_paragraph("Statement of use: prepared with reference to the GRI Standards (confirm before publishing).")
     rows = [[r["reference"], r["metric"], _fmt(r["value"], r["unit"]), r["unit"]] for r in frameworks.index(values, "GRI")]
@@ -108,8 +130,14 @@ def gri_index(company: str, fy: str, values: dict) -> bytes:
     rows += [["305-1", "Direct (Scope 1) GHG emissions", _fmt(em["scope1_tco2e"]), "tCO2e"],
              ["305-2", "Energy indirect (Scope 2) GHG emissions", _fmt(em["scope2_location_tco2e"]), "tCO2e"],
              ["305-4", "GHG emissions intensity", _fmt(em["intensity_t_per_inr_crore"]), "tCO2e/INR crore"]]
+    if s3 and s3["entries"]:
+        rows.append(["305-3", "Other indirect (Scope 3) GHG emissions", _fmt(s3["total_tco2e"]), "tCO2e"])
     rows.sort(key=lambda r: r[0])
     _table(d, ["GRI disclosure", "Metric", "Value", "Unit"], rows)
+    if s3 and s3["entries"]:
+        d.add_heading("305-3 by category", level=2)
+        _table(d, ["Category", "tCO2e", "Unit"], _scope3_rows(s3))
+        _scope3_notes(d, s3)
     return _save(d)
 
 

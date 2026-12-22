@@ -26,8 +26,9 @@ Live: https://ssesg.vercel.app (website) · https://esg-compass-api.onrender.com
 | Targets | Add / remove targets, pathway vs actual, on-track flag | Scenarios & targets |
 | AI agents | Copilot Q&A, claim checker, disclosure drafts, read a bill into drafts (offline mode or Claude) | AI assistant |
 | Suppliers | Invite with private link, questionnaire without account, MSME share, risk | Suppliers, /supplier/… |
+| Scope 3 | 15 GHG Protocol categories; supplier-specific, activity-based and spend-based lines with quality labels; factors in Settings with source and year; supplier answers become lines; four-eyes approval; by-category and method mix; BRSR + GRI 305-3 | Scope 3, Settings, Suppliers |
 | Audit trail | Hash-chained, per company, chain check; safe under concurrent writes on PostgreSQL | Audit trail |
-| Tests | 36 API tests (SQLite and PostgreSQL), 28 unit tests, 10 browser tests from an empty database | CI-ready |
+| Tests | 46 API tests (SQLite and PostgreSQL), 31 unit tests, 11 browser tests from an empty database | CI-ready |
 
 Backend issues fixed: audit log readable across companies; spoofable X-User and the four-eyes bypass;
 audit-chain race on PostgreSQL; hard-coded scenario base year; physical risk summed across sites;
@@ -48,5 +49,5 @@ overstated gap points for missing KPIs.
 | Phase | Feature |
 |---|---|
 | Next 3 months | PDF / photo OCR for bills; BRSR XBRL export; draft this year's BRSR from last year's; password reset by email |
-| 3–6 months | CBAM calculator; spend-based Scope 3; Tally / SAP / Zoho connectors; peer benchmarks from NSE BRSR data |
+| 3–6 months | CBAM calculator; Scope 3 evidence upload per line; Tally / SAP / Zoho connectors; peer benchmarks from NSE BRSR data |
 | 6–12 months | Product footprints and DPP; CCTS carbon market; TNFD water and biodiversity; net-zero roadmap builder |

@@ -102,6 +102,31 @@ class Target(Base):
     reduction_pct: Mapped[float] = mapped_column(Float)  # % cut in Scope 1+2 vs base year
 
 
+class Scope3Entry(Base):
+    """One Scope 3 line: a category, how it is measured (method) and the quantity behind it.
+
+    supplier: quantity is the supplier's own tCO2e for what they supplied to you.
+    activity / spend: quantity x the Scope 3 factor `factor_key` entered in Settings.
+    Same approval workflow as metric values: draft -> submitted -> approved / rejected.
+    """
+    __tablename__ = "scope3_entries"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    fy: Mapped[str] = mapped_column(String(10))
+    category: Mapped[int] = mapped_column(Integer)  # 1-15
+    method: Mapped[str] = mapped_column(String(20))  # supplier | activity | spend
+    description: Mapped[str] = mapped_column(String(300))
+    quantity: Mapped[float] = mapped_column(Float)
+    unit: Mapped[str] = mapped_column(String(30))
+    factor_key: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id"), nullable=True)
+    source_document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    updated_by: Mapped[str] = mapped_column(String(200))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class Setting(Base):
     """User-entered reference numbers: emission factors, scenarios, sector weights and benchmarks."""
     __tablename__ = "settings"

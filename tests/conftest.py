@@ -65,6 +65,13 @@ TEST_SCENARIOS = {
                   "physical_risk_pct_revenue": {"2030": 0.4, "2040": 1.0, "2050": 2.0}},
 }
 
+TEST_SCOPE3_FACTORS = [
+    {"key": "road_freight_tkm", "label": "Road freight, diesel truck", "method": "activity", "unit": "tonne-km",
+     "value": 0.1, "source": "test input", "year": 2025},
+    {"key": "steel_spend", "label": "Steel products (spend)", "method": "spend", "unit": "INR",
+     "value": 0.0005, "source": "test input", "year": 2025},
+]
+
 DATA_PREV = {
     "F_REVENUE_INR": 4_200_000_000, "F_EBITDA_INR": 520_000_000,
     "E_ELEC_GRID_KWH": 9_800_000, "E_ELEC_RE_KWH": 1_200_000, "E_DIESEL_L": 310_000, "E_LPG_KG": 42_000,

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_company
 from app.models import Company
-from app.services import aggregate, context
+from app.services import aggregate, context, scope3
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["3. Analytics: emissions, score, quality, frameworks"])
 
@@ -15,6 +15,7 @@ def dashboard(fy: str, approved_only: bool = False, company: Company = Depends(g
     """Everything the dashboard needs in one call."""
     ctx = context.build(db, company, fy, approved_only)
     em, prev = ctx["emissions"], ctx["previous_emissions"]
+    s3 = scope3.calculate(aggregate.scope3_entries(db, company.id, fy, approved_only))
     yoy = None
     if prev and prev["total_tco2e"]:
         yoy = round((em["total_tco2e"] - prev["total_tco2e"]) / prev["total_tco2e"] * 100, 1)
@@ -26,6 +27,8 @@ def dashboard(fy: str, approved_only: bool = False, company: Company = Depends(g
         "emissions": {k: v for k, v in em.items() if k != "lines"}, "emissions_yoy_pct": yoy,
         "quality": {k: ctx["quality"][k] for k in ("completeness_pct", "errors", "warnings", "ready_to_report")},
         "framework_coverage": {k: v["coverage_pct"] for k, v in ctx["frameworks"].items()},
+        "scope3": {k: s3[k] for k in ("total_tco2e", "entries", "complete", "missing_factors", "categories",
+                                      "method_mix")},
     }
 
 

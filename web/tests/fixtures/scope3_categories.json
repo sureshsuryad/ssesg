@@ -1,0 +1,120 @@
+{
+ "categories": [
+  {
+   "category": 1,
+   "label": "Purchased goods and services",
+   "direction": "upstream",
+   "examples": "Raw materials, components, packaging, office supplies, IT and professional services"
+  },
+  {
+   "category": 2,
+   "label": "Capital goods",
+   "direction": "upstream",
+   "examples": "Machinery, buildings, vehicles and equipment bought this year"
+  },
+  {
+   "category": 3,
+   "label": "Fuel- and energy-related activities",
+   "direction": "upstream",
+   "examples": "Upstream emissions of fuels and electricity you use (extraction, transmission and distribution losses)"
+  },
+  {
+   "category": 4,
+   "label": "Upstream transportation and distribution",
+   "direction": "upstream",
+   "examples": "Inbound freight paid by you, and transport between your own sites by third parties"
+  },
+  {
+   "category": 5,
+   "label": "Waste generated in operations",
+   "direction": "upstream",
+   "examples": "Landfill, incineration and treatment of your waste and wastewater"
+  },
+  {
+   "category": 6,
+   "label": "Business travel",
+   "direction": "upstream",
+   "examples": "Flights, trains, taxis and hotel stays for work"
+  },
+  {
+   "category": 7,
+   "label": "Employee commuting",
+   "direction": "upstream",
+   "examples": "Employees travelling between home and work, and working from home"
+  },
+  {
+   "category": 8,
+   "label": "Upstream leased assets",
+   "direction": "upstream",
+   "examples": "Offices, warehouses or vehicles you lease, if not in Scope 1 and 2"
+  },
+  {
+   "category": 9,
+   "label": "Downstream transportation and distribution",
+   "direction": "downstream",
+   "examples": "Outbound freight not paid by you, retail and storage of sold products"
+  },
+  {
+   "category": 10,
+   "label": "Processing of sold products",
+   "direction": "downstream",
+   "examples": "Further processing of your intermediate products by customers"
+  },
+  {
+   "category": 11,
+   "label": "Use of sold products",
+   "direction": "downstream",
+   "examples": "Fuel or electricity your products use during their life"
+  },
+  {
+   "category": 12,
+   "label": "End-of-life treatment of sold products",
+   "direction": "downstream",
+   "examples": "Disposal and recycling of your products and packaging after use"
+  },
+  {
+   "category": 13,
+   "label": "Downstream leased assets",
+   "direction": "downstream",
+   "examples": "Assets you own and lease to others"
+  },
+  {
+   "category": 14,
+   "label": "Franchises",
+   "direction": "downstream",
+   "examples": "Operations of your franchisees"
+  },
+  {
+   "category": 15,
+   "label": "Investments",
+   "direction": "downstream",
+   "examples": "Emissions of companies and projects you invest in or lend to"
+  }
+ ],
+ "methods": [
+  {
+   "method": "supplier",
+   "label": "Supplier-specific",
+   "quality": "Most accurate",
+   "uncertainty": "low",
+   "unit": "tCO2e",
+   "help": "The supplier's own figure for the goods or services they supplied to you."
+  },
+  {
+   "method": "activity",
+   "label": "Activity-based",
+   "quality": "Good",
+   "uncertainty": "medium",
+   "unit": null,
+   "help": "A physical quantity (tonnes, tonne-km, kWh, passenger-km) times an emission factor from Settings."
+  },
+  {
+   "method": "spend",
+   "label": "Spend-based estimate",
+   "quality": "Rough estimate",
+   "uncertainty": "high",
+   "unit": "INR",
+   "help": "Money spent (INR) times a spend-based emission factor from Settings. Use only where better data is missing."
+  }
+ ]
+}

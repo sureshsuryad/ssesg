@@ -16,6 +16,7 @@ import { ApiError, NotFoundError, api } from "@/lib/api";
 import {
   PILLAR_NAMES,
   describeChange,
+  NOT_REPORTED,
   formatFactor,
   formatNumber,
   formatPct,
@@ -186,6 +187,18 @@ async function Dashboard({
               <dt className="text-gray-600">Scope 2 (location-based)</dt>
               <dd className="font-medium tabular-nums">
                 {formatNumber(dash.emissions.scope2_location_tco2e)} t
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-gray-600">
+                <Link href={`/companies/${id}/scope3?fy=${encodeURIComponent(dash.fy)}`} className="underline">
+                  Scope 3 (value chain)
+                </Link>
+              </dt>
+              <dd className="text-right font-medium tabular-nums" data-testid="dashboard-scope3">
+                {!dash.scope3 || dash.scope3.entries === 0
+                  ? NOT_REPORTED
+                  : `${formatNumber(dash.scope3.total_tco2e)} t${dash.scope3.complete ? "" : " · incomplete"}`}
               </dd>
             </div>
             <div className="flex justify-between gap-4">

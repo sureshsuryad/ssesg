@@ -1,0 +1,47 @@
+[
+ {
+  "id": 2,
+  "fy": "FY2025-26",
+  "category": 1,
+  "method": "spend",
+  "description": "Steel bought",
+  "quantity": 10000000.0,
+  "unit": "INR",
+  "factor_key": "steel_spend",
+  "supplier_id": null,
+  "source_document_id": null,
+  "note": null,
+  "status": "draft",
+  "updated_by": "admin@test.in"
+ },
+ {
+  "id": 3,
+  "fy": "FY2025-26",
+  "category": 1,
+  "method": "supplier",
+  "description": "Supplier figure",
+  "quantity": 12.5,
+  "unit": "tCO2e",
+  "factor_key": null,
+  "supplier_id": null,
+  "source_document_id": null,
+  "note": null,
+  "status": "draft",
+  "updated_by": "admin@test.in"
+ },
+ {
+  "id": 1,
+  "fy": "FY2025-26",
+  "category": 4,
+  "method": "activity",
+  "description": "Inbound transport",
+  "quantity": 200000.0,
+  "unit": "tonne-km",
+  "factor_key": "road_freight_tkm",
+  "supplier_id": null,
+  "source_document_id": null,
+  "note": null,
+  "status": "draft",
+  "updated_by": "admin@test.in"
+ }
+]

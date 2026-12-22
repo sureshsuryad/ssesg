@@ -1,0 +1,171 @@
+{
+ "fy": "FY2025-26",
+ "approved_only": false,
+ "total_tco2e": 37.5,
+ "entries": 3,
+ "complete": true,
+ "missing_factors": [],
+ "categories": [
+  {
+   "category": 1,
+   "label": "Purchased goods and services",
+   "direction": "upstream",
+   "tco2e": 17.5,
+   "entries": 2,
+   "share_pct": 46.7,
+   "methods": {
+    "supplier": 12.5,
+    "activity": 0.0,
+    "spend": 5.0
+   }
+  },
+  {
+   "category": 4,
+   "label": "Upstream transportation and distribution",
+   "direction": "upstream",
+   "tco2e": 20.0,
+   "entries": 1,
+   "share_pct": 53.3,
+   "methods": {
+    "supplier": 0.0,
+    "activity": 20.0,
+    "spend": 0.0
+   }
+  }
+ ],
+ "categories_reported": [
+  1,
+  4
+ ],
+ "categories_not_reported": [
+  {
+   "category": 2,
+   "label": "Capital goods"
+  },
+  {
+   "category": 3,
+   "label": "Fuel- and energy-related activities"
+  },
+  {
+   "category": 5,
+   "label": "Waste generated in operations"
+  },
+  {
+   "category": 6,
+   "label": "Business travel"
+  },
+  {
+   "category": 7,
+   "label": "Employee commuting"
+  },
+  {
+   "category": 8,
+   "label": "Upstream leased assets"
+  },
+  {
+   "category": 9,
+   "label": "Downstream transportation and distribution"
+  },
+  {
+   "category": 10,
+   "label": "Processing of sold products"
+  },
+  {
+   "category": 11,
+   "label": "Use of sold products"
+  },
+  {
+   "category": 12,
+   "label": "End-of-life treatment of sold products"
+  },
+  {
+   "category": 13,
+   "label": "Downstream leased assets"
+  },
+  {
+   "category": 14,
+   "label": "Franchises"
+  },
+  {
+   "category": 15,
+   "label": "Investments"
+  }
+ ],
+ "method_mix": [
+  {
+   "method": "supplier",
+   "label": "Supplier-specific",
+   "quality": "Most accurate",
+   "uncertainty": "low",
+   "tco2e": 12.5,
+   "share_pct": 33.3
+  },
+  {
+   "method": "activity",
+   "label": "Activity-based",
+   "quality": "Good",
+   "uncertainty": "medium",
+   "tco2e": 20.0,
+   "share_pct": 53.3
+  },
+  {
+   "method": "spend",
+   "label": "Spend-based estimate",
+   "quality": "Rough estimate",
+   "uncertainty": "high",
+   "tco2e": 5.0,
+   "share_pct": 13.3
+  }
+ ],
+ "lines": [
+  {
+   "id": 2,
+   "category": 1,
+   "category_label": "Purchased goods and services",
+   "method": "spend",
+   "description": "Steel bought",
+   "quantity": 10000000.0,
+   "unit": "INR",
+   "factor_key": "steel_spend",
+   "factor": 0.0005,
+   "factor_unit": "kgCO2e/INR",
+   "source": "test input",
+   "factor_year": 2025,
+   "status": "draft",
+   "tco2e": 5.0
+  },
+  {
+   "id": 3,
+   "category": 1,
+   "category_label": "Purchased goods and services",
+   "method": "supplier",
+   "description": "Supplier figure",
+   "quantity": 12.5,
+   "unit": "tCO2e",
+   "factor_key": null,
+   "factor": null,
+   "factor_unit": null,
+   "source": null,
+   "factor_year": null,
+   "status": "draft",
+   "tco2e": 12.5
+  },
+  {
+   "id": 1,
+   "category": 4,
+   "category_label": "Upstream transportation and distribution",
+   "method": "activity",
+   "description": "Inbound transport",
+   "quantity": 200000.0,
+   "unit": "tonne-km",
+   "factor_key": "road_freight_tkm",
+   "factor": 0.1,
+   "factor_unit": "kgCO2e/tonne-km",
+   "source": "test input",
+   "factor_year": 2025,
+   "status": "draft",
+   "tco2e": 20.0
+  }
+ ],
+ "note": "Scope 3 is reported separately from Scope 1 and 2 (GHG Protocol). Categories with no entries are not reported, not zero. Spend-based lines are rough estimates."
+}

@@ -15,7 +15,15 @@ import {
 } from "@/lib/schemas";
 import { HAZARD_LABELS, SCENARIO_YEAR_ROWS } from "@/lib/settingsForm";
 
-import { deleteFactor, deleteScenario, saveFactor, saveScenario, saveSector } from "./actions";
+import {
+  deleteFactor,
+  deleteScenario,
+  deleteScope3Factor,
+  saveFactor,
+  saveScenario,
+  saveScope3Factor,
+  saveSector,
+} from "./actions";
 
 const small = "w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm tabular-nums";
 
@@ -294,6 +302,59 @@ export function DeleteScenarioButton({ scenarioKey, label }: { scenarioKey: stri
   return (
     <form action={action} className="inline">
       <input type="hidden" name="key" value={scenarioKey} />
+      <Button type="submit" variant="danger" className="px-2 py-1 text-xs" aria-label={`Delete ${label}`}>
+        Delete
+      </Button>
+      {state && !state.ok && <span className="ml-2 text-xs text-red-700">{state.message}</span>}
+    </form>
+  );
+}
+
+/** Adds or replaces one Scope 3 factor. Using an existing id replaces that factor. */
+export function Scope3FactorForm() {
+  const [state, action] = useActionState(saveScope3Factor, null);
+  const save = useSubmitKeepingValues(action);
+  return (
+    <form key={state?.ok ? state.message : "s3-factor"} onSubmit={save.onSubmit} className="space-y-3" data-testid="scope3-factor-form">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Short id" hint="Lower case, e.g. road_freight_tkm. Use an existing id to replace it.">
+          <Input name="key" required maxLength={60} />
+        </Field>
+        <Field label="Name">
+          <Input name="label" required maxLength={120} placeholder="e.g. Road freight, diesel truck" />
+        </Field>
+        <Field label="Method">
+          <select name="method" required defaultValue="activity" className={small}>
+            <option value="activity">Activity-based (per physical unit)</option>
+            <option value="spend">Spend-based (per INR)</option>
+          </select>
+        </Field>
+        <Field label="Unit of the quantity" hint="tonne-km, kg, kWh, passenger-km… Spend-based: INR">
+          <Input name="unit" required maxLength={30} />
+        </Field>
+        <Field label="Factor (kg CO2e per unit)">
+          <Input name="value" required inputMode="decimal" />
+        </Field>
+        <Field label="Year of the source">
+          <Input name="year" required inputMode="numeric" />
+        </Field>
+      </div>
+      <Field label="Source" hint="Where the factor comes from, e.g. the publication and table">
+        <Input name="source" required maxLength={200} />
+      </Field>
+      <FormMessage state={state} />
+      <SubmitButton busy="Saving…" pending={save.pending}>
+        Save Scope 3 factor
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function DeleteScope3FactorButton({ factorKey, label }: { factorKey: string; label: string }) {
+  const [state, action] = useActionState(deleteScope3Factor, null);
+  return (
+    <form action={action} className="inline">
+      <input type="hidden" name="key" value={factorKey} />
       <Button type="submit" variant="danger" className="px-2 py-1 text-xs" aria-label={`Delete ${label}`}>
         Delete
       </Button>

@@ -11,7 +11,7 @@ def test_health_and_root(client):
 def test_fresh_install_has_no_values(client):
     """Nothing is pre-filled: no factors, sectors, scenarios or companies."""
     s = client.get("/settings").json()
-    assert s == {"emission_factors": {}, "sectors": {}, "scenarios": {}}
+    assert s == {"emission_factors": {}, "sectors": {}, "scenarios": {}, "scope3_factors": {}}
     assert client.get("/companies").json() == []
     status = client.get("/settings/status").json()
     assert status["ready"] is False and len(status["steps"]) == 3

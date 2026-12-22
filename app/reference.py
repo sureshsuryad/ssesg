@@ -24,6 +24,25 @@ def kpis() -> dict[str, dict]:
     return json.loads((DATA_DIR / "kpis.json").read_text())["kpis"]
 
 
+@lru_cache
+def scope3_structure() -> dict:
+    return json.loads((DATA_DIR / "scope3_categories.json").read_text())
+
+
+def scope3_categories() -> dict[int, dict]:
+    """{1: {label, direction, examples}, ..., 15: {...}}"""
+    return {int(k): v for k, v in scope3_structure()["categories"].items()}
+
+
+def scope3_methods() -> dict[str, dict]:
+    return scope3_structure()["methods"]
+
+
+def scope3_factors() -> dict[str, dict]:
+    """{key: {label, method, unit, value, source, year}} - only what the user has entered."""
+    return get_setting("scope3_factors")
+
+
 def factor_metrics() -> dict[str, dict]:
     """Metrics that need an emission factor."""
     return {c: m for c, m in metrics().items() if m.get("emission_scope")}

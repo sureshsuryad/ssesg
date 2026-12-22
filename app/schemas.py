@@ -137,6 +137,8 @@ class SupplierResponseIn(BaseModel):
     has_ethics_policy: bool | None = None
     has_human_rights_policy: bool | None = None
     women_workforce_pct: float | None = Field(default=None, ge=0, le=100)
+    # Scope 3 for the buying company: the supplier's emissions for what it supplied to them this year
+    allocated_tco2e: float | None = Field(default=None, ge=0)
 
 
 ROLE_PATTERN = r"^(viewer|data_entry|approver|admin)$"
@@ -164,3 +166,28 @@ class MemberIn(BaseModel):
 
 class RoleIn(BaseModel):
     role: str = Field(pattern=ROLE_PATTERN)
+
+
+SCOPE3_METHOD_PATTERN = r"^(supplier|activity|spend)$"
+
+
+class Scope3EntryIn(BaseModel):
+    fy: str = Field(pattern=FY_PATTERN)
+    category: int = Field(ge=1, le=15)
+    method: str = Field(pattern=SCOPE3_METHOD_PATTERN)
+    description: str = Field(min_length=3, max_length=300)
+    quantity: float = Field(ge=0)
+    # Needed for activity and spend: the key of a Scope 3 factor in Settings
+    factor_key: str | None = Field(default=None, max_length=60)
+    source_document_id: int | None = None
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class Scope3StatusChange(BaseModel):
+    entry_ids: list[int]
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class SupplierToScope3In(BaseModel):
+    fy: str = Field(pattern=FY_PATTERN)
+    category: int = Field(ge=1, le=15)

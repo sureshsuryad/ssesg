@@ -12,6 +12,9 @@ India-first ESG platform. A company enters its data once, on screen, and ESG Com
 - **Scenario analysis**: what-if reduction levers and emission targets
 - **AI assistant**: questions on your data, reading bills into data, drafting report sections, checking public claims
 - **Suppliers**: a questionnaire link for BRSR Core value-chain data
+- **Scope 3 (value chain)**: the 15 GHG Protocol categories, each line measured with the supplier's own figure,
+  a physical quantity × factor, or money spent × factor (labelled most accurate / good / rough estimate);
+  same approvals; in the dashboard, BRSR draft and GRI 305-3
 - **Approvals and audit**: draft → submitted → approved with a four-eyes rule, and a tamper-evident audit trail
 - **Sign-in and roles**: every company is private to its members (viewer, data entry, approver, admin);
   only the platform admin can change the shared Settings
@@ -63,7 +66,11 @@ Sign in as the platform admin (`ADMIN_EMAIL`) for steps 1 to 3. Everyone else ca
    Add colleagues with their roles on the **Team** tab.
 5. **Data entry.** Fill the form for the financial year and save it as a draft. The data checks appear below.
 6. **Approvals.** One person submits and a different person approves.
-7. **Dashboard, Scenarios, Targets, Reports, AI assistant, Suppliers.** Everything now runs on your data.
+7. **Scope 3 (optional).** In **Settings → Scope 3 factors**, add the activity-based (per tonne-km, kg, kWh…)
+   and spend-based (per INR) factors you use, with source and year. Then add lines on the company's
+   **Scope 3** tab, or turn a supplier's answer into a line from the **Suppliers** tab. Lines are approved
+   like other data. Lines whose factor is missing are named and left out; nothing is assumed.
+8. **Dashboard, Scenarios, Targets, Reports, AI assistant, Suppliers.** Everything now runs on your data.
 
 ## Turn on the Claude AI (optional)
 
