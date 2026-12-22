@@ -13,7 +13,7 @@
 
 ## Menu (web/src/lib/navigation.ts)
 Home · Collect (My tasks, Data entry, Monthly data, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
-Insights (Scope 3) · Act (Targets, projects & credits; Scenarios) · Report (BRSR workbook, Downloads) · Settings (Company setup, Sites, Team).
+Insights (Scope 3, Materiality, Product footprints, SDGs) · Act (Targets, projects & credits; Scenarios) · Report (BRSR workbook, Downloads) · Settings (Company setup, Sites, Team).
 Pages of a switched-off module and pages above the person's role are hidden (the address still works).
 
 ## Home (GET /companies/{id}/home, app/services/journey.py)
@@ -46,3 +46,9 @@ auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · 
 - Reduction projects: lever, scope, status, expected cut, optional capex / saving / life → cost per tCO2e; committed
   projects compared with what is still to cut.
 - Carbon credits: registry, serial, vintage, avoidance or removal, held or retired; shown beside gross emissions only.
+
+## Insights (Part 5)
+- Double materiality: 16 topics scored 1-5 on impact and on financial effect; board threshold; material on either side.
+- Product footprints: cradle-to-gate per declared unit from bill of materials x Settings factors + allocated Scope 1+2.
+- SDGs: indicative metric-to-goal links (GRI/UNGC approach); not a claim of contribution.
+- Unusual months: highlighted on Monthly data (warning only).

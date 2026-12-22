@@ -1,0 +1,21 @@
+{
+ "_note": "Topics for a double materiality assessment (structure only). The company scores each topic itself; nothing is pre-scored.",
+ "topics": [
+  {"key": "climate", "label": "Climate change (GHG emissions)", "pillar": "E", "gri": "GRI 305", "sdg": [13]},
+  {"key": "energy", "label": "Energy use", "pillar": "E", "gri": "GRI 302", "sdg": [7]},
+  {"key": "water", "label": "Water and effluents", "pillar": "E", "gri": "GRI 303", "sdg": [6]},
+  {"key": "waste", "label": "Waste and circularity", "pillar": "E", "gri": "GRI 306", "sdg": [12]},
+  {"key": "air", "label": "Air pollution", "pillar": "E", "gri": "GRI 305-7", "sdg": [3]},
+  {"key": "biodiversity", "label": "Biodiversity and land use", "pillar": "E", "gri": "GRI 101", "sdg": [15]},
+  {"key": "safety", "label": "Health and safety of workers", "pillar": "S", "gri": "GRI 403", "sdg": [3, 8]},
+  {"key": "diversity", "label": "Diversity, inclusion and equal pay", "pillar": "S", "gri": "GRI 405", "sdg": [5]},
+  {"key": "training", "label": "Training and development", "pillar": "S", "gri": "GRI 404", "sdg": [4]},
+  {"key": "human_rights", "label": "Human rights in the value chain", "pillar": "S", "gri": "GRI 408, 409, 414", "sdg": [8]},
+  {"key": "communities", "label": "Local communities and CSR", "pillar": "S", "gri": "GRI 413", "sdg": [1, 11]},
+  {"key": "product", "label": "Product quality and safety", "pillar": "S", "gri": "GRI 416", "sdg": [12]},
+  {"key": "privacy", "label": "Customer data privacy", "pillar": "G", "gri": "GRI 418", "sdg": [16]},
+  {"key": "ethics", "label": "Business ethics and anti-corruption", "pillar": "G", "gri": "GRI 205", "sdg": [16]},
+  {"key": "governance", "label": "Board governance and oversight", "pillar": "G", "gri": "GRI 2-9", "sdg": [16]},
+  {"key": "supply_chain", "label": "Responsible sourcing and suppliers", "pillar": "G", "gri": "GRI 308, 414", "sdg": [12]}
+ ]
+}

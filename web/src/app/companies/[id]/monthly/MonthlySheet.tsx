@@ -93,6 +93,7 @@ export function MonthlySheet({
           <tbody className="divide-y divide-gray-100">
             {sheet.metrics.map((m) => {
               const locked = m.yearly?.status === "approved";
+              const odd = new Map(m.unusual.map((u) => [u.month, u]));
               const editable = canEdit && !locked;
               return (
                 <tr key={m.metric_code}>
@@ -118,14 +119,23 @@ export function MonthlySheet({
                         aria-label={`${m.label}, ${mo.label}`}
                         inputMode="decimal"
                         value={grid[m.metric_code][i]}
-                        title={m.months[i].entered ? `Typed as ${m.months[i].entered}` : undefined}
+                        title={
+                          odd.has(mo.month)
+                            ? `Unusual: far from the other months (median ${formatNumber(odd.get(mo.month)!.median, 2)} ${m.unit}). Check the bill.`
+                            : m.months[i].entered
+                              ? `Typed as ${m.months[i].entered}`
+                              : undefined
+                        }
+                        data-unusual={odd.has(mo.month) ? "true" : undefined}
                         disabled={!editable}
                         onChange={(e) => {
                           const row = [...grid[m.metric_code]];
                           row[i] = e.target.value;
                           setGrid({ ...grid, [m.metric_code]: row });
                         }}
-                        className="w-20 rounded border border-gray-300 px-1 py-1 text-right tabular-nums disabled:bg-gray-50"
+                        className={`w-20 rounded border px-1 py-1 text-right tabular-nums disabled:bg-gray-50 ${
+                          odd.has(mo.month) ? "border-amber-500 bg-amber-50" : "border-gray-300"
+                        }`}
                       />
                     </td>
                   ))}
@@ -160,6 +170,16 @@ export function MonthlySheet({
           </tbody>
         </table>
       </div>
+      {sheet.metrics.some((m) => m.unusual.length > 0) && (
+        <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-900" data-testid="unusual-months">
+          ⚠{" "}
+          {sheet.metrics
+            .filter((m) => m.unusual.length > 0)
+            .map((m) => `${m.label}: ${m.unusual.map((u) => sheet.months[u.month - 1].label).join(", ")}`)
+            .join(" · ")}
+          . {sheet.unusual_rule}
+        </p>
+      )}
       <FormMessage state={state} />
       {canEdit && (
         <button

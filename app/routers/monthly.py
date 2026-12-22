@@ -13,7 +13,7 @@ from app.reference import metrics
 from app.routers.data import upsert_values
 from app.routers.home import profile_of
 from app.schemas import FY_PATTERN, ValueIn
-from app.services import audit, monthly, units
+from app.services import audit, insights, monthly, units
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["2. Data entry and approvals"])
 
@@ -86,9 +86,10 @@ def get_monthly(fy: str = Query(pattern=FY_PATTERN), site_id: int | None = None,
                         "entered": f"{got[i].entered_value:g} {got[i].entered_unit}" if i in got else None}
                        for i in range(1, 13)],
             "rollup": monthly.rollup({i: r.value for i, r in got.items()}, fy, period),
+            "unusual": insights.unusual_months({i: r.value for i, r in got.items()}),
             "yearly": {"value": yearly.value, "status": yearly.status, "method": yearly.entry_method} if yearly else None,
         })
-    return {"fy": fy, "site_id": site_id, "period": period,
+    return {"fy": fy, "site_id": site_id, "period": period, "unusual_rule": insights.UNUSUAL_RULE,
             "months": [{"month": m["month"], "label": m["label"]} for m in monthly.months(fy, period)],
             "metrics": out}
 

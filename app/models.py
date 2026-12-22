@@ -243,6 +243,44 @@ class CarbonCredit(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
+class MaterialityTopic(Base):
+    """One topic in a year's double materiality assessment, scored 1-5 by the company on both dimensions."""
+    __tablename__ = "materiality_topics"
+    __table_args__ = (UniqueConstraint("company_id", "fy", "topic_key", name="uq_materiality_topic"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    fy: Mapped[str] = mapped_column(String(10))
+    topic_key: Mapped[str] = mapped_column(String(40))  # a key from materiality_topics.json, or "threshold"
+    impact: Mapped[int] = mapped_column(Integer)  # impact on people and planet, 1-5 (for "threshold": the cut-off)
+    financial: Mapped[int] = mapped_column(Integer)  # effect on the company's finances, 1-5
+    rationale: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class Product(Base):
+    """A product for a cradle-to-gate footprint. Output and allocation share are the company's own figures."""
+    __tablename__ = "products"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    unit: Mapped[str] = mapped_column(String(40))  # declared unit, e.g. "kg of yarn", "one pump"
+    annual_output: Mapped[float] = mapped_column(Float)  # units made in the year
+    allocation_pct: Mapped[float] = mapped_column(Float)  # share of the company's Scope 1+2 that belongs to this product
+    fy: Mapped[str] = mapped_column(String(10))
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+
+
+class ProductMaterial(Base):
+    """A bill-of-materials line: quantity per declared unit, with a Scope 3 factor from Settings."""
+    __tablename__ = "product_materials"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    description: Mapped[str] = mapped_column(String(200))
+    factor_key: Mapped[str] = mapped_column(String(60))
+    quantity_per_unit: Mapped[float] = mapped_column(Float)
+
+
 class Scope3Entry(Base):
     """One Scope 3 line: a category, how it is measured (method) and the quantity behind it.
 

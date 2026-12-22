@@ -647,8 +647,12 @@ export const monthlySchema = z.object({
         span: z.string(),
       }),
       yearly: z.object({ value: z.number(), status: z.string(), method: z.string() }).nullable(),
+      unusual: z
+        .array(z.object({ month: z.number().int(), value: z.number(), median: z.number(), z: z.number().nullable() }))
+        .default([]),
     }),
   ),
+  unusual_rule: z.string().optional(),
 });
 export type Monthly = z.infer<typeof monthlySchema>;
 export type MonthlyInput = {
@@ -862,3 +866,82 @@ export const creditInputSchema = z.object({
   source_document_id: z.number().int().nullable(),
 });
 export type CreditInput = z.infer<typeof creditInputSchema>;
+
+/** Insights. */
+export const sdgSchema = z.object({
+  fy: z.string(),
+  note: z.string(),
+  goals: z.array(
+    z.object({
+      goal: z.number().int(),
+      title: z.string(),
+      reported: z.number().int(),
+      linked: z.number().int(),
+      metrics: z.array(z.object({ metric_code: z.string(), label: z.string(), unit: z.string(), value: z.number().nullable() })),
+    }),
+  ),
+});
+export type Sdg = z.infer<typeof sdgSchema>;
+
+export const materialitySchema = z.object({
+  fy: z.string(),
+  threshold: z.number().int().nullable(),
+  scored: z.number().int(),
+  total: z.number().int(),
+  material: z.array(z.string()),
+  message: z.string().nullable(),
+  topics: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      pillar: z.string(),
+      gri: z.string(),
+      sdg: z.array(z.number().int()),
+      impact: z.number().int().nullable(),
+      financial: z.number().int().nullable(),
+      rationale: z.string().nullable(),
+      material: z.boolean().nullable(),
+      basis: z.array(z.string()),
+    }),
+  ),
+});
+export type Materiality = z.infer<typeof materialitySchema>;
+export type MaterialityInput = {
+  fy: string;
+  threshold: number | null;
+  topics: { topic_key: string; impact: number; financial: number; rationale: string | null }[];
+};
+
+const footprintSchema = z.object({
+  lines: z.array(
+    z.object({
+      id: z.number().int(),
+      description: z.string(),
+      factor_key: z.string(),
+      quantity_per_unit: z.number(),
+      factor_unit: z.string().nullable().optional(),
+      tco2e_per_unit: z.number().nullable(),
+    }),
+  ),
+  materials_kgco2e_per_unit: z.number(),
+  own_operations_kgco2e_per_unit: z.number().nullable(),
+  total_kgco2e_per_unit: z.number().nullable(),
+  complete: z.boolean(),
+  missing: z.array(z.string()),
+  boundary: z.string(),
+});
+export const productsSchema = z.object({
+  products: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      unit: z.string(),
+      fy: z.string(),
+      annual_output: z.number(),
+      allocation_pct: z.number(),
+      footprint: footprintSchema,
+    }),
+  ),
+  factors: z.array(z.object({ key: z.string(), label: z.string(), unit: z.string().nullable(), method: z.string().nullable() })),
+});
+export type Products = z.infer<typeof productsSchema>;

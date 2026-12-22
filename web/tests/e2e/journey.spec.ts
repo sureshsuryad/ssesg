@@ -502,6 +502,43 @@ test("act: a target with on-track check, a reduction project and retired credits
   await expect(page.getByText(/never subtracted from BRSR/)).toBeVisible();
 });
 
+test("insights: double materiality, a product footprint and the SDG view", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}/materiality?fy=FY2025-26`);
+  await expect(page.getByText(/Set the threshold/)).toBeVisible();
+  const form = page.getByRole("form", { name: "Materiality assessment" });
+  await form.getByLabel("Threshold agreed by the board (1-5)").selectOption("4");
+  await form.getByLabel("Impact score for Climate change (GHG emissions)").selectOption("5");
+  await form.getByLabel("Financial score for Climate change (GHG emissions)").selectOption("3");
+  await form.getByLabel("Impact score for Water and effluents").selectOption("2");
+  await form.getByLabel("Financial score for Water and effluents").selectOption("2");
+  await form.getByRole("button", { name: "Save assessment" }).click();
+  await expect(page.getByText("Saved. 1 material topic.")).toBeVisible();
+  await expect(page.getByTestId("material-climate")).toContainText("Material (impact)");
+  await expect(page.getByTestId("material-water")).toContainText("Not material");
+
+  await page.goto(`${companyUrl}/products`);
+  const add = page.getByRole("form", { name: "Add a product" });
+  await add.getByLabel("Product name").fill("Cotton yarn");
+  await add.getByLabel("Declared unit").fill("tonne of yarn");
+  await add.getByRole("combobox", { name: "Year", exact: true }).selectOption("FY2025-26");
+  await add.getByLabel("Units made in the year").fill("2000");
+  await add.getByLabel(/Share of your Scope 1\+2/).fill("60");
+  await add.getByRole("button", { name: "Add product" }).click();
+  await expect(page.getByText("Added Cotton yarn. Now add its materials.")).toBeVisible();
+  const mat = page.getByRole("form", { name: "Add a material to Cotton yarn" });
+  await mat.getByLabel("Material or input").fill("Inbound trucking");
+  await mat.getByLabel("Factor (from Settings)").selectOption("road_freight_tkm");
+  await mat.getByLabel("Quantity per unit").fill("300");
+  await mat.getByRole("button", { name: "Add material" }).click();
+  await expect(page.getByText("Inbound trucking · 300.000 tonne-km")).toBeVisible();
+  await expect(page.getByText(/Materials 30.00 kg/)).toBeVisible();
+
+  await page.goto(`${companyUrl}/sdg?fy=FY2025-26`);
+  await expect(page.getByTestId("sdg-goals")).toContainText("SDG 7 · Affordable and clean energy");
+  await expect(page.getByTestId("sdg-goals")).toContainText("5,00,000.00 kWh");
+});
+
 test("data owners, my tasks and monthly data added up to the year", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
   await page.goto(`${companyUrl}/tasks?fy=FY2025-26`);

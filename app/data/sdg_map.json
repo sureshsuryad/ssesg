@@ -1,0 +1,18 @@
+{
+ "_note": "Indicative link from each metric to UN Sustainable Development Goals, following the GRI and UN Global Compact 'Linking the SDGs and GRI Standards' approach. Structure only. Reporting a metric is not a claim of contribution to a goal.",
+ "goals": {
+  "3": "Good health and well-being", "4": "Quality education", "5": "Gender equality", "6": "Clean water and sanitation",
+  "7": "Affordable and clean energy", "8": "Decent work and economic growth", "12": "Responsible consumption and production",
+  "13": "Climate action", "16": "Peace, justice and strong institutions"
+ },
+ "metrics": {
+  "E_ELEC_GRID_KWH": [7, 13], "E_ELEC_RE_KWH": [7, 13], "E_DIESEL_L": [7, 13], "E_PETROL_L": [7, 13],
+  "E_LPG_KG": [7, 13], "E_NG_M3": [7, 13], "E_COAL_T": [7, 13],
+  "E_WATER_WITHDRAWAL_KL": [6], "E_WATER_RECYCLED_KL": [6, 12],
+  "E_WASTE_GEN_T": [12], "E_WASTE_RECYCLED_T": [12],
+  "S_EMP_TOTAL": [8], "S_EMP_FEMALE": [5, 8], "S_WOMEN_MGMT_PCT": [5], "S_WAGE_RATIO_FM": [5, 8],
+  "S_LTIFR": [3, 8], "S_FATALITIES": [3, 8], "S_TRAINING_HRS_PER_EMP": [4, 8], "S_WORKPLACE_COMPLAINTS": [5, 8],
+  "G_WOMEN_DIRECTORS": [5], "G_ETHICS_POLICY": [16], "G_ETHICS_COMPLAINTS": [16], "G_DATA_BREACHES": [16],
+  "G_CLIMATE_TARGET": [13]
+ }
+}

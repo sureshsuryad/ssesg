@@ -33,7 +33,12 @@ export const NAV: NavGroup[] = [
   {
     key: "insights",
     label: "Insights",
-    items: [{ href: "/scope3", label: "Scope 3 (value chain)", module: "scope3" }],
+    items: [
+      { href: "/scope3", label: "Scope 3 (value chain)", module: "scope3" },
+      { href: "/materiality", label: "Materiality" },
+      { href: "/products", label: "Product footprints" },
+      { href: "/sdg", label: "SDGs" },
+    ],
   },
   {
     key: "act",

@@ -37,6 +37,9 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 - Carbon credits are never subtracted from gross emissions, BRSR, GRI or target figures; they are listed beside them.
   Targets use only the user's base year, target year and cut (straight line); project savings and costs are the
   company's own estimates, and cost per tCO2e is shown only when capex, life and saving are entered.
+- Insights: unusual months only WARN (modified z-score > 3.5, at least 6 months). Materiality scores and the threshold
+  come from the company; material = either dimension at or above the threshold. Product footprints = materials x
+  Scope 3 factors from Settings (kg CO2e per unit) + the company's own allocation of Scope 1+2; incomplete if any is missing.
 - New columns need a NEW table (there are no migrations; create_all does not alter existing tables).
 - Sign-in (JWT) on every endpoint except /health, /auth/register, /auth/login and the supplier portal.
   Company endpoints use deps.get_company (any member) or deps.company_role("data_entry"|"approver"|"admin").
@@ -47,15 +50,16 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 - After every change run: python -m pytest -q and fix all failures. Explain changes in plain English.
 
 ## Structure
-app/data          metrics.json, kpis.json, scope3_categories.json, brsr_questions.json (structure)
+app/data          metrics.json, kpis.json, scope3_categories.json, brsr_questions.json, sdg_map.json, materiality_topics.json (structure)
 app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context, scope3,
                   documents (bill reading), grounding (checks AI values against the bill), importer (Excel/CSV), provenance (evidence level of each value),
                   journey (Home progress and the one next step per role), units (exact unit definitions only),
                   monthly (month labels, roll-up, data-owner tasks), brsr (workbook question by question),
-                  act (target on-track check, project totals, credits beside gross)
-app/routers       auth, settings, companies, home (profile + next step), data, monthly (months, owners, tasks), brsr (workbook, written answers, assurance pack), act (target details, projects, credits), imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
+                  act (target on-track check, project totals, credits beside gross),
+                  insights (unusual months, SDG view, double materiality, product footprints)
+app/routers       auth, settings, companies, home (profile + next step), data, monthly (months, owners, tasks), brsr (workbook, written answers, assurance pack), act (target details, projects, credits), insights (SDG, materiality, products), imports, evidence, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
 web/              the website (Next.js); see web/CLAUDE.md
-tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality, test_home, test_monthly, test_brsr, test_act,
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs, test_evidence_quality, test_home, test_monthly, test_brsr, test_act, test_insights,
                   test_ai_claude_path
 
 ## Commands

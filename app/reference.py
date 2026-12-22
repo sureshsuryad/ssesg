@@ -25,6 +25,16 @@ def brsr_structure() -> dict:
 
 
 @lru_cache
+def sdg_map() -> dict:
+    return json.loads((DATA_DIR / "sdg_map.json").read_text())
+
+
+@lru_cache
+def materiality_topics() -> dict[str, dict]:
+    return {t["key"]: t for t in json.loads((DATA_DIR / "materiality_topics.json").read_text())["topics"]}
+
+
+@lru_cache
 def kpis() -> dict[str, dict]:
     return json.loads((DATA_DIR / "kpis.json").read_text())["kpis"]
 
