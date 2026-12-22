@@ -14,3 +14,4 @@ screenshots/
 ESG-Compass-full.zip
 web/test-results/
 web/playwright-report/
+node_modules/
