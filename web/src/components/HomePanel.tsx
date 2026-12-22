@@ -6,7 +6,7 @@ import { NEXT_STEP_HREF } from "@/lib/navigation";
 import { HOME_STEPS } from "@/lib/schemas";
 
 const STEP_LABELS = { setup: "Set up", collect: "Collect", review: "Review", report: "Report" } as const;
-const WAITING_HREF: Record<string, string> = { approvals: "/approvals", data: "/data", checks: "/data" };
+const WAITING_HREF: Record<string, string> = { approvals: "/approvals", data: "/data", checks: "/data", tasks: "/tasks" };
 
 /** Home: where this year's reporting stands and the ONE thing this person should do next. */
 export async function HomePanel({ companyId, fy }: { companyId: number; fy: string }) {

@@ -624,3 +624,85 @@ export const homeSchema = z.object({
   profile: profileSchema,
 });
 export type Home = z.infer<typeof homeSchema>;
+
+/** Monthly worksheet (GET /companies/{id}/monthly). Values are in the metric's own unit. */
+export const monthlySchema = z.object({
+  fy: z.string(),
+  site_id: z.number().int().nullable(),
+  period: z.string(),
+  months: z.array(z.object({ month: z.number().int(), label: z.string() })),
+  metrics: z.array(
+    z.object({
+      metric_code: z.string(),
+      label: z.string(),
+      unit: z.string(),
+      pillar: z.string(),
+      units: z.array(z.string()),
+      months: z.array(z.object({ month: z.number().int(), value: z.number().nullable(), entered: z.string().nullable() })),
+      rollup: z.object({
+        total: z.number().nullable(),
+        filled: z.number().int(),
+        missing: z.array(z.string()),
+        complete: z.boolean(),
+        span: z.string(),
+      }),
+      yearly: z.object({ value: z.number(), status: z.string(), method: z.string() }).nullable(),
+    }),
+  ),
+});
+export type Monthly = z.infer<typeof monthlySchema>;
+export type MonthlyInput = {
+  fy: string;
+  site_id: number | null;
+  entries: { metric_code: string; month: number; value: number | null; unit?: string }[];
+};
+export const rollupResultSchema = z.object({
+  saved: z.array(z.object({ metric_code: z.string(), value: z.number(), status: z.string() })),
+});
+
+export const ownerSchema = z.object({
+  id: z.number().int(),
+  metric_code: z.string(),
+  label: z.string(),
+  site_id: z.number().int().nullable(),
+  site: z.string().nullable(),
+  email: z.string(),
+  name: z.string(),
+  frequency: z.enum(["monthly", "yearly"]),
+  due_days: z.number().int(),
+});
+export const ownersSchema = z.array(ownerSchema);
+export type Owner = z.infer<typeof ownerSchema>;
+export const ownerInputSchema = z.object({
+  metric_code: z.string().min(1, "Choose a metric"),
+  site_id: z.number().int().positive().nullable(),
+  email: z.email("Choose a team member"),
+  frequency: z.enum(["monthly", "yearly"]),
+  due_days: z.number().int().min(0).max(120),
+});
+export type OwnerInput = z.infer<typeof ownerInputSchema>;
+
+export const TASK_STATES = ["sent_back", "overdue", "due_soon"] as const;
+export const tasksSchema = z.object({
+  fy: z.string(),
+  today: z.string(),
+  tasks: z.array(
+    z.object({
+      owner_id: z.number().int(),
+      metric_code: z.string(),
+      label: z.string(),
+      site_id: z.number().int().nullable(),
+      site: z.string().nullable(),
+      email: z.string(),
+      period: z.string(),
+      month: z.number().int().optional(),
+      due: z.string().nullable(),
+      state: z.enum(TASK_STATES),
+    }),
+  ),
+  counts: z.object({ sent_back: z.number().int(), overdue: z.number().int(), due_soon: z.number().int() }),
+});
+export type Tasks = z.infer<typeof tasksSchema>;
+
+/** Which unit a monthly metric is entered in: only exact definitions (1 MWh = 1000 kWh). */
+export const MONTHLY_UNITS = ["kWh", "litre", "kg", "m3", "tonne", "kL", "INR"] as const;

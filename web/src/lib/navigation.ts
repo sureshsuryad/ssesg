@@ -14,7 +14,9 @@ export const NAV: NavGroup[] = [
     key: "collect",
     label: "Collect",
     items: [
-      { href: "/data", label: "Data entry", minRole: "viewer" },
+      { href: "/tasks", label: "My tasks" },
+      { href: "/data", label: "Data entry" },
+      { href: "/monthly", label: "Monthly data" },
       { href: "/assistant", label: "Read bills & ask AI", minRole: "data_entry" },
       { href: "/suppliers", label: "Suppliers", module: "suppliers" },
     ],
@@ -78,6 +80,7 @@ export const NEXT_STEP_HREF: Record<string, string> = {
   setup: "/setup",
   sites: "/sites",
   data: "/data",
+  tasks: "/tasks",
   approvals: "/approvals",
   checks: "/data",
   evidence: "/evidence",

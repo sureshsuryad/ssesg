@@ -15,7 +15,7 @@ def _pct(n: int, d: int) -> float | None:
 def build(*, role: str, fy: str, setup: dict, collect: dict, review: dict, report: dict) -> dict:
     """
     setup:   {profile_done, sites, members}
-    collect: {filled, total_metrics, required_missing: [labels], drafts_mine, drafts}
+    collect: {filled, total_metrics, required_missing: [labels], drafts_mine, drafts, overdue_mine}
     review:  {rows, submitted, approved, rejected_mine, quality_errors, evidence_pct}
     report:  {brsr_core_pct, ready_to_report}
     """
@@ -38,6 +38,8 @@ def build(*, role: str, fy: str, setup: dict, collect: dict, review: dict, repor
         waiting.append({"key": "approvals", "count": review["submitted"], "label": "values waiting for approval"})
     if review["rejected_mine"]:
         waiting.append({"key": "data", "count": review["rejected_mine"], "label": "of your values were sent back"})
+    if collect.get("overdue_mine"):
+        waiting.append({"key": "tasks", "count": collect["overdue_mine"], "label": "of your data tasks are overdue"})
     if review["quality_errors"]:
         waiting.append({"key": "checks", "count": review["quality_errors"], "label": "data errors to fix"})
     return {"fy": fy, "role": role, "steps": steps, "next": nxt, "waiting": waiting,
@@ -69,6 +71,9 @@ def _next(role, fy, setup, collect, review, report) -> dict:
     if role in ("approver", "admin") and review["submitted"]:
         return _step("approvals", f"{review['submitted']} values are waiting for approval",
                      "Check each value and its evidence, then approve or send back.", "Review now")
+    if collect.get("overdue_mine"):
+        return _step("tasks", f"{collect['overdue_mine']} of your data tasks are overdue",
+                     "Months or yearly values you own that are past their due date.", "Open my tasks")
     if collect["required_missing"]:
         names = ", ".join(collect["required_missing"][:3])
         more = len(collect["required_missing"]) - 3

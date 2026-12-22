@@ -116,6 +116,44 @@ class MetricValue(Base):
     company: Mapped[Company] = relationship(back_populates="values")
 
 
+class MonthlyValue(Base):
+    """One month of activity data (e.g. the March electricity bill) for a site or the whole company.
+
+    Months are a worksheet: they are summed into the yearly MetricValue (a draft) only when all
+    months are present, so review and the four-eyes rule still happen on the yearly number.
+    """
+    __tablename__ = "monthly_values"
+    __table_args__ = (UniqueConstraint("company_id", "site_key", "fy", "metric_code", "month", name="uq_monthly"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
+    site_key: Mapped[int] = mapped_column(Integer, default=0)  # site_id or 0 for company level (unique index needs a value)
+    fy: Mapped[str] = mapped_column(String(10))
+    metric_code: Mapped[str] = mapped_column(String(60))
+    month: Mapped[int] = mapped_column(Integer)  # 1..12 = position in the reporting year (1 = April for apr_mar)
+    value: Mapped[float] = mapped_column(Float)  # in the metric's unit
+    entered_value: Mapped[float] = mapped_column(Float)
+    entered_unit: Mapped[str] = mapped_column(String(30))
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class DataOwner(Base):
+    """Who provides a metric (optionally for one site), how often and how many days after the period it is due."""
+    __tablename__ = "data_owners"
+    __table_args__ = (UniqueConstraint("company_id", "metric_code", "site_key", name="uq_owner"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    metric_code: Mapped[str] = mapped_column(String(60))
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), nullable=True)
+    site_key: Mapped[int] = mapped_column(Integer, default=0)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    frequency: Mapped[str] = mapped_column(String(10), default="monthly")  # monthly | yearly
+    due_days: Mapped[int] = mapped_column(Integer, default=15)
+    created_by: Mapped[str] = mapped_column(String(200), default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Supplier(Base):
     __tablename__ = "suppliers"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

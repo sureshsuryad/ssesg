@@ -67,6 +67,13 @@ def save_profile(body: ProfileIn, company: Company = Depends(company_role("admin
     return {**profile_of(db, company.id), "available_modules": MODULES}
 
 
+def _my_tasks(db: Session, company: Company, fy: str, email: str) -> list[dict]:
+    from datetime import date
+
+    from app.routers.monthly import open_tasks  # monthly imports this module
+    return open_tasks(db, company, fy, date.today(), email)
+
+
 @router.get("/home")
 def home(fy: str = Query(pattern=FY_PATTERN), company: Company = Depends(get_company), db: Session = Depends(get_db),
          user: User = Depends(require_user)):
@@ -88,7 +95,8 @@ def home(fy: str = Query(pattern=FY_PATTERN), company: Company = Depends(get_com
                  "required_missing": [m["label"] for c, m in catalogue.items()
                                       if m.get("required") and c not in filled_codes],
                  "drafts_mine": sum(r.status == "draft" and r.updated_by == user.email for r in rows),
-                 "drafts": sum(r.status == "draft" for r in rows)},
+                 "drafts": sum(r.status == "draft" for r in rows),
+                 "overdue_mine": sum(t["state"] == "overdue" for t in _my_tasks(db, company, fy, user.email))},
         review={"rows": len(rows), "submitted": sum(r.status == "submitted" for r in rows),
                 "approved": sum(r.status == "approved" for r in rows),
                 "rejected_mine": sum(r.status == "rejected" and r.updated_by == user.email for r in rows),

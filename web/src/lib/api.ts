@@ -30,6 +30,13 @@ import {
   myRoleSchema,
   profileSchema,
   homeSchema,
+  monthlySchema,
+  rollupResultSchema,
+  ownersSchema,
+  ownerSchema,
+  tasksSchema,
+  type MonthlyInput,
+  type OwnerInput,
   type ProfileInput,
   portalSchema,
   type Role,
@@ -105,7 +112,10 @@ const errorBodySchema = z.object({
   detail: z.union([
     z.string(),
     z.array(validationItemSchema),
-    z.object({ message: z.string(), errors: z.array(z.object({ row: z.number(), error: z.string() })).optional() }),
+    z.object({
+      message: z.string(),
+      errors: z.array(z.union([z.object({ row: z.number(), error: z.string() }), z.string()])).optional(),
+    }),
   ]),
 });
 
@@ -116,7 +126,7 @@ export function errorMessage(body: unknown, status: number): string {
   const { detail } = parsed.data;
   if (typeof detail === "string") return detail;
   if (!Array.isArray(detail)) {
-    const rows = (detail.errors ?? []).slice(0, 5).map((e) => `row ${e.row}: ${e.error}`);
+    const rows = (detail.errors ?? []).slice(0, 5).map((e) => (typeof e === "string" ? e : `row ${e.row}: ${e.error}`));
     return [detail.message, ...rows].join(" ");
   }
   return detail
@@ -224,6 +234,16 @@ export const api = {
   myRole: (id: number) => get(`${c(id)}/my-role`, myRoleSchema),
   profile: (id: number) => get(`${c(id)}/profile`, profileSchema),
   saveProfile: (id: number, body: ProfileInput) => call("PUT", `${c(id)}/profile`, profileSchema, body),
+  monthly: (id: number, fy: string, siteId: number | null) =>
+    get(`${c(id)}/monthly?fy=${encodeURIComponent(fy)}${siteId ? `&site_id=${siteId}` : ""}`, monthlySchema),
+  saveMonthly: (id: number, body: MonthlyInput) => call("PUT", `${c(id)}/monthly`, z.unknown(), body),
+  rollupMonthly: (id: number, body: { fy: string; site_id: number | null; metric_codes: string[] }) =>
+    call("POST", `${c(id)}/monthly/rollup`, rollupResultSchema, body),
+  owners: (id: number) => get(`${c(id)}/owners`, ownersSchema),
+  setOwner: (id: number, body: OwnerInput) => call("PUT", `${c(id)}/owners`, ownerSchema, body),
+  removeOwner: (id: number, ownerId: number) => call("DELETE", `${c(id)}/owners/${ownerId}`, z.unknown()),
+  tasks: (id: number, fy: string, mine: boolean) =>
+    get(`${c(id)}/tasks?fy=${encodeURIComponent(fy)}&mine=${mine}`, tasksSchema),
   home: (id: number, fy: string) => get(`${c(id)}/home?fy=${encodeURIComponent(fy)}`, homeSchema),
   sites: (id: number) => get(`${c(id)}/sites`, sitesSchema),
   addSite: (id: number, body: SiteInput) => call("POST", `${c(id)}/sites`, siteSchema, body),

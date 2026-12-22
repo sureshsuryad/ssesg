@@ -435,6 +435,44 @@ test("Scope 3: factors from Settings, three methods, a supplier's answer and fou
   await expect(page.getByTestId("dashboard-scope3")).toHaveText("40.0 t");
 });
 
+test("data owners, my tasks and monthly data added up to the year", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}/tasks?fy=FY2025-26`);
+  const ownerForm = page.getByRole("form", { name: "Assign a data owner" });
+  await ownerForm.getByRole("combobox", { name: /^Metric/ }).selectOption({ label: "Diesel consumed (litre)" });
+  await ownerForm.getByRole("combobox", { name: "Site", exact: true }).selectOption({ label: "Tiruppur unit" });
+  await ownerForm.getByRole("combobox", { name: /^Owner/ }).selectOption(maker.email);
+  await page.getByRole("button", { name: "Assign owner" }).click();
+  await expect(page.getByText(/now provides Diesel consumed at Tiruppur unit/)).toBeVisible();
+  await expect(page.getByTestId("task-list")).toContainText("Overdue");
+  await expect(page.getByTestId("task-list")).toContainText("Apr 2025");
+
+  await page.getByRole("link", { name: "Enter" }).first().click();
+  await expect(page.getByRole("heading", { name: "Monthly data", level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tiruppur unit" })).toHaveAttribute("aria-current", "page");
+  await page.getByLabel("Unit for Diesel consumed").selectOption("kL");
+  for (const m of ["Apr 2025", "May 2025", "Jun 2025", "Jul 2025", "Aug 2025", "Sep 2025",
+                   "Oct 2025", "Nov 2025", "Dec 2025", "Jan 2026", "Feb 2026"]) {
+    await page.getByLabel(`Diesel consumed, ${m}`).fill("1");
+  }
+  await page.getByRole("button", { name: /Save months/ }).click();
+  await expect(page.getByText("Saved 11 month values.")).toBeVisible();
+  await expect(page.getByTestId("total-E_DIESEL_L")).toContainText("11,000");
+  await expect(page.getByTestId("total-E_DIESEL_L")).toContainText("11 of 12 months");
+  const addUp = page.getByRole("row", { name: /Diesel consumed/ }).getByRole("button", { name: "Add up to year" });
+  await expect(addUp).toBeDisabled();
+
+  await page.getByLabel("Diesel consumed, Mar 2026").fill("1000");
+  await page.getByRole("button", { name: /Save months/ }).click();
+  await expect(page.getByText("Saved 1 month value.")).toBeVisible();
+  await expect(page.getByTestId("total-E_DIESEL_L")).toContainText("12,000");
+  await addUp.click();
+  await expect(page.getByText(/Added up 12 months into 1 yearly value/)).toBeVisible();
+
+  await page.goto(`${companyUrl}/tasks?fy=FY2025-26`);
+  await expect(page.getByText("Nothing overdue or due in the next two weeks.")).toBeVisible();
+});
+
 test("other people cannot see a private company", async ({ page }) => {
   // Not signed in: sent to the sign-in page
   await page.goto(companyUrl);

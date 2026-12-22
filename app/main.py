@@ -12,7 +12,7 @@ from app import config
 from app.database import Base, SessionLocal, engine
 from app.deps import require_api_key, require_user
 from app.models import User
-from app.routers import ai, analytics, audit_routes, auth, companies, data, evidence, home, imports, reports, scenarios, scope3, settings, suppliers
+from app.routers import ai, analytics, audit_routes, auth, companies, data, evidence, home, imports, monthly, reports, scenarios, scope3, settings, suppliers
 from app.services.ai import ai_enabled
 from app.services.auth import hash_password
 
@@ -78,7 +78,7 @@ app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS, allow_meth
 # Sign-up and sign-in need only the API key; every other router also needs a signed-in user.
 app.include_router(auth.router, dependencies=[Depends(require_api_key)])
 signed_in = [Depends(require_api_key), Depends(require_user)]
-for r in (settings.router, companies.router, home.router, data.router, imports.router, analytics.router, scenarios.router, scope3.router,
+for r in (settings.router, companies.router, home.router, data.router, monthly.router, imports.router, analytics.router, scenarios.router, scope3.router,
           reports.router,
           ai.router, evidence.router, suppliers.router, audit_routes.router):
     app.include_router(r, dependencies=signed_in)

@@ -12,7 +12,7 @@
 | Global tools are India-adapted; Indian tools are India-only | India defaults (April–March, INR, BRSR) but country, currency, reporting year and boundary are company settings |
 
 ## Menu (web/src/lib/navigation.ts)
-Home · Collect (Data entry, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
+Home · Collect (My tasks, Data entry, Monthly data, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
 Insights (Scope 3) · Act (Scenarios & targets) · Report (Reports) · Settings (Company setup, Sites, Team).
 Pages of a switched-off module and pages above the person's role are hidden (the address still works).
 
@@ -24,3 +24,10 @@ Auditors and viewers are pointed at the reports or the numbers.
 
 ## Roles
 auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · viewer · data_entry · approver · admin.
+
+## Collect (Part 2)
+- Data owners: admin assigns each metric (optionally per site) to a team member, monthly or yearly, due N days after the period.
+- My tasks: sent back, overdue, or due within two weeks; Home's next step points here when you have overdue tasks.
+  Reminders are in-app only (no e-mail yet).
+- Monthly data: site × month worksheet; units by exact definition (MWh, GJ, kL, tonne, lakh, crore);
+  "Add up to year" writes the yearly draft only when all 12 months exist.
