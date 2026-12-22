@@ -30,6 +30,9 @@ import {
   myRoleSchema,
   profileSchema,
   homeSchema,
+  actSchema,
+  type ProjectInput,
+  type CreditInput,
   brsrSchema,
   brsrAnswerOutSchema,
   brsrCopySchema,
@@ -253,6 +256,11 @@ export const api = {
   brsrAction: (id: number, action: "submit" | "approve" | "reject", body: { fy: string; question_ids: string[]; comment?: string }) =>
     call("POST", `${c(id)}/brsr/answers/${action}`, z.array(brsrAnswerOutSchema), body),
   copyBrsr: (id: number, fy: string) => call("POST", `${c(id)}/brsr/copy-previous`, brsrCopySchema, { fy }),
+  act: (id: number, fy: string) => get(`${c(id)}/act?fy=${encodeURIComponent(fy)}`, actSchema),
+  setTargetDetail: (id: number, targetId: number, body: { scope: string; kind: string; sbti_status: string }) =>
+    call("PUT", `${c(id)}/targets/${targetId}/detail`, z.unknown(), body),
+  addProject: (id: number, body: ProjectInput) => call("POST", `${c(id)}/projects`, z.unknown(), body),
+  addCredit: (id: number, body: CreditInput) => call("POST", `${c(id)}/credits`, z.unknown(), body),
   home: (id: number, fy: string) => get(`${c(id)}/home?fy=${encodeURIComponent(fy)}`, homeSchema),
   sites: (id: number) => get(`${c(id)}/sites`, sitesSchema),
   addSite: (id: number, body: SiteInput) => call("POST", `${c(id)}/sites`, siteSchema, body),

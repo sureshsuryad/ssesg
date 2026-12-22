@@ -463,6 +463,45 @@ test("BRSR workbook: numbers from data, a written answer approved by a second pe
   await expect(q2).toContainText("Employees, suppliers and investors");
 });
 
+test("act: a target with on-track check, a reduction project and retired credits kept apart", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}/scenarios`);
+  await page.getByLabel("Name").fill("Cut 40% by 2030");
+  await page.getByLabel("Target year").fill("2030");
+  await page.getByLabel("Cut (%)").fill("40");
+  await page.getByRole("button", { name: "Add target" }).click();
+  await expect(page.getByText("Cut 40% by 2030").first()).toBeVisible();
+
+  await page.goto(`${companyUrl}/act?fy=FY2025-26`);
+  await expect(page.getByTestId("act-targets")).toContainText("Cut 40% by 2030");
+  await expect(page.getByTestId("act-targets")).toContainText(/On track|Off track|Not enough data/);
+  const targetForm = page.getByRole("form", { name: "Target details" });
+  await targetForm.getByLabel("SBTi").selectOption("committed");
+  await targetForm.getByRole("button", { name: "Save" }).click();
+  await expect(targetForm.getByText("Saved.")).toBeVisible();
+
+  const project = page.getByRole("form", { name: "Add a reduction project" });
+  await project.getByLabel("Project name").fill("Rooftop solar 500 kW");
+  await project.getByLabel("Lever").selectOption("renewable_electricity");
+  await project.getByLabel("Expected cut (tCO2e per year)").fill("300");
+  await project.getByLabel("Capex in INR (optional)").fill("30000000");
+  await project.getByLabel("Yearly saving in INR (optional)").fill("900000");
+  await project.getByLabel("Life in years (optional)").fill("25");
+  await project.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByTestId("act-projects")).toContainText("INR 1,000 per tCO2e");
+  await expect(page.getByTestId("act-committed")).toContainText("300");
+
+  const credit = page.getByRole("form", { name: "Record carbon credits" });
+  await credit.getByLabel("Registry").fill("Verra");
+  await credit.getByLabel("Project", { exact: true }).fill("Tamil Nadu wind");
+  await credit.getByLabel("Vintage (year)").fill("2024");
+  await credit.getByLabel("Quantity (tCO2e)").fill("120");
+  await credit.getByLabel("Retired for year").selectOption("FY2025-26");
+  await credit.getByRole("button", { name: "Record credits" }).click();
+  await expect(page.getByTestId("act-credits")).toContainText("120.0 tCO2e");
+  await expect(page.getByText(/never subtracted from BRSR/)).toBeVisible();
+});
+
 test("data owners, my tasks and monthly data added up to the year", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
   await page.goto(`${companyUrl}/tasks?fy=FY2025-26`);

@@ -194,6 +194,55 @@ class Target(Base):
     reduction_pct: Mapped[float] = mapped_column(Float)  # % cut in Scope 1+2 vs base year
 
 
+class TargetDetail(Base):
+    """What a target covers and its type, kept beside `targets` (no migrations). All values come from the user."""
+    __tablename__ = "target_details"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    target_id: Mapped[int] = mapped_column(ForeignKey("targets.id"), unique=True)
+    scope: Mapped[str] = mapped_column(String(10), default="s12")  # s12 = Scope 1+2, s3 = Scope 3
+    kind: Mapped[str] = mapped_column(String(20), default="near_term")  # near_term | long_term | net_zero
+    sbti_status: Mapped[str] = mapped_column(String(20), default="none")  # none | committed | validated (as stated)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class ReductionProject(Base):
+    """A planned or running emission-reduction project. Expected savings and costs are the company's own estimates."""
+    __tablename__ = "reduction_projects"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    lever: Mapped[str] = mapped_column(String(30))
+    scope: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="idea")  # idea | planned | in_progress | done | dropped
+    start_fy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    expected_tco2e_per_year: Mapped[float] = mapped_column(Float)
+    capex_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    annual_saving_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    life_years: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    owner: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class CarbonCredit(Base):
+    """A block of carbon credits held or retired. Never subtracted from gross emissions; reported beside them."""
+    __tablename__ = "carbon_credits"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    registry_name: Mapped[str] = mapped_column("registry", String(100))  # "registry" is reserved by SQLAlchemy
+    project_name: Mapped[str] = mapped_column(String(200))
+    serial: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    credit_type: Mapped[str] = mapped_column(String(20))  # avoidance | removal
+    vintage: Mapped[int] = mapped_column(Integer)
+    quantity_tco2e: Mapped[float] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(20), default="held")  # held | retired
+    retired_fy: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    source_document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"), nullable=True)
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class Scope3Entry(Base):
     """One Scope 3 line: a category, how it is measured (method) and the quantity behind it.
 

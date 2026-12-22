@@ -38,7 +38,10 @@ export const NAV: NavGroup[] = [
   {
     key: "act",
     label: "Act",
-    items: [{ href: "/scenarios", label: "Scenarios & targets", module: "act" }],
+    items: [
+      { href: "/act", label: "Targets, projects & credits", module: "act" },
+      { href: "/scenarios", label: "Scenarios", module: "act" },
+    ],
   },
   {
     key: "report",

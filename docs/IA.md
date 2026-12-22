@@ -13,7 +13,7 @@
 
 ## Menu (web/src/lib/navigation.ts)
 Home · Collect (My tasks, Data entry, Monthly data, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
-Insights (Scope 3) · Act (Scenarios & targets) · Report (BRSR workbook, Downloads) · Settings (Company setup, Sites, Team).
+Insights (Scope 3) · Act (Targets, projects & credits; Scenarios) · Report (BRSR workbook, Downloads) · Settings (Company setup, Sites, Team).
 Pages of a switched-off module and pages above the person's role are hidden (the address still works).
 
 ## Home (GET /companies/{id}/home, app/services/journey.py)
@@ -39,3 +39,10 @@ auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · 
 - Assurance pack (ZIP): values with evidence level and SHA-256, workbook, audit trail with hashes, chain check,
   original evidence files. Works for an assessment or an assurance engagement.
 - Not built: XBRL export (needs the SEBI/NSE taxonomy file; to be added once checked).
+
+## Act (Part 4)
+- Targets: scope (1+2 or 3), type (near-term, long-term, net zero), SBTi status as the company states it, and an
+  on-track check of the latest year against the user's straight line.
+- Reduction projects: lever, scope, status, expected cut, optional capex / saving / life → cost per tCO2e; committed
+  projects compared with what is still to cut.
+- Carbon credits: registry, serial, vintage, avoidance or removal, held or retired; shown beside gross emissions only.

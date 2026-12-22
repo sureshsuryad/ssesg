@@ -762,3 +762,103 @@ export const brsrSchema = z.object({
 export type Brsr = z.infer<typeof brsrSchema>;
 export const brsrAnswerOutSchema = brsrAnswerSchema;
 export const brsrCopySchema = z.object({ copied: z.array(z.string()), message: z.string() });
+
+/** Act (GET /companies/{id}/act). Every number is the company's own; credits never reduce gross. */
+export const LEVER_KEYS = ["energy_efficiency", "renewable_electricity", "fuel_switch", "process", "supply_chain", "other"] as const;
+export const PROJECT_STATUS = ["idea", "planned", "in_progress", "done", "dropped"] as const;
+const progressSchema = z.object({
+  status: z.enum(["on_track", "off_track", "no_data"]),
+  message: z.string().optional(),
+  year: z.number().int().optional(),
+  actual_tco2e: z.number().optional(),
+  expected_tco2e: z.number().optional(),
+  gap_tco2e: z.number().optional(),
+  target_tco2e: z.number().optional(),
+  still_to_cut_tco2e: z.number().optional(),
+});
+const projectSchema = z.object({
+  id: z.number().int(),
+  name: z.string(),
+  lever: z.string(),
+  scope: z.number().int(),
+  status: z.enum(PROJECT_STATUS),
+  start_fy: z.string().nullable(),
+  expected_tco2e_per_year: z.number(),
+  capex_inr: z.number().nullable(),
+  annual_saving_inr: z.number().nullable(),
+  life_years: z.number().int().nullable(),
+  owner: z.string().nullable(),
+  note: z.string().nullable(),
+  cost_inr_per_tco2e: z.number().nullable().optional(),
+});
+export type Project = z.infer<typeof projectSchema>;
+const creditSchema = z.object({
+  id: z.number().int(),
+  registry: z.string(),
+  project_name: z.string(),
+  serial: z.string().nullable(),
+  credit_type: z.enum(["avoidance", "removal"]),
+  vintage: z.number().int(),
+  quantity_tco2e: z.number(),
+  status: z.enum(["held", "retired"]),
+  retired_fy: z.string().nullable(),
+});
+export const actSchema = z.object({
+  fy: z.string(),
+  levers: z.record(z.string(), z.string()),
+  targets: z.array(
+    z.object({
+      id: z.number().int(),
+      name: z.string(),
+      base_fy: z.string(),
+      base_tco2e: z.number(),
+      target_year: z.number().int(),
+      reduction_pct: z.number(),
+      detail: z.object({ scope: z.enum(["s12", "s3"]), kind: z.string(), sbti_status: z.string(), note: z.string().nullable() }),
+      progress: progressSchema,
+    }),
+  ),
+  projects: z.object({
+    projects: z.array(projectSchema),
+    by_status: z.record(z.string(), z.number()),
+    committed_tco2e_per_year: z.number(),
+    still_to_cut_tco2e: z.number().optional(),
+    covered_pct: z.number().optional(),
+  }),
+  credits: z.object({
+    gross_tco2e: z.number().nullable(),
+    retired_tco2e: z.number(),
+    retired_removals_tco2e: z.number(),
+    held_tco2e: z.number(),
+    retired_vs_gross_pct: z.number().nullable(),
+    message: z.string(),
+    items: z.array(creditSchema),
+  }),
+});
+export type Act = z.infer<typeof actSchema>;
+export const projectInputSchema = z.object({
+  name: z.string().trim().min(2, "Give the project a name").max(200),
+  lever: z.enum(LEVER_KEYS),
+  scope: z.coerce.number().int().min(1).max(3),
+  status: z.enum(PROJECT_STATUS),
+  start_fy: fySchema.nullable(),
+  expected_tco2e_per_year: z.coerce.number().min(0, "Expected saving cannot be negative"),
+  capex_inr: z.number().min(0).nullable(),
+  annual_saving_inr: z.number().min(0).nullable(),
+  life_years: z.number().int().min(1).max(50).nullable(),
+  owner: z.string().max(200).nullable(),
+  note: z.string().max(2000).nullable(),
+});
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+export const creditInputSchema = z.object({
+  registry: z.string().trim().min(2, "Name the registry").max(100),
+  project_name: z.string().trim().min(2, "Name the project").max(200),
+  serial: z.string().max(200).nullable(),
+  credit_type: z.enum(["avoidance", "removal"]),
+  vintage: z.coerce.number().int().min(2000).max(2100),
+  quantity_tco2e: z.coerce.number().positive("Quantity must be above zero"),
+  status: z.enum(["held", "retired"]),
+  retired_fy: fySchema.nullable(),
+  source_document_id: z.number().int().nullable(),
+});
+export type CreditInput = z.infer<typeof creditInputSchema>;
