@@ -9,7 +9,7 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import MetricValue
+from app.models import Document, MetricValue
 
 ADDITIVE_UNITS = {"kWh", "litre", "kg", "m3", "tonne", "kL", "INR", "count"}
 
@@ -65,3 +65,20 @@ def scope3_entries(db: Session, company_id: int, fy: str, approved_only: bool = 
     if approved_only:
         stmt = stmt.where(Scope3Entry.status == "approved")
     return [scope3_entry_dict(e) for e in db.scalars(stmt.order_by(Scope3Entry.category, Scope3Entry.id)).all()]
+
+
+def evidence_rows(db: Session, company_id: int, fy: str) -> list[dict]:
+    rows = db.scalars(select(MetricValue).where(MetricValue.company_id == company_id, MetricValue.fy == fy)
+                      .order_by(MetricValue.metric_code)).all()
+    doc_ids = {r.source_document_id for r in rows if r.source_document_id}
+    docs = {d.id: d for d in db.scalars(select(Document).where(Document.id.in_(doc_ids)))} if doc_ids else {}
+    """Values of one year with whether each is backed by a real evidence document (not an import file)."""
+    out = []
+    for r in rows:
+        doc = docs.get(r.source_document_id)
+        out.append({"id": r.id, "metric_code": r.metric_code, "site_id": r.site_id, "value": r.value,
+                    "status": r.status, "entry_method": r.entry_method,
+                    "source_document_id": r.source_document_id,
+                    "document": doc.filename if doc else None,
+                    "has_evidence": bool(doc and doc.company_id == company_id and doc.doc_type != "import")})
+    return out

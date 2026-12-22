@@ -251,6 +251,25 @@ async function Dashboard({
               readyToReport={dash.quality.ready_to_report}
             />
           </Card>
+          {dash.evidence && dash.evidence.total > 0 && (
+            <Card title="Evidence behind the numbers">
+              <MeterList
+                label="Share of values at each evidence level"
+                rows={dash.evidence.levels.map((l) => ({
+                  name: l.label,
+                  value: l.share_pct,
+                  display: `${l.count} · ${formatPct(l.share_pct)}`,
+                }))}
+              />
+              <p className="mt-3 text-xs text-gray-600" data-testid="dashboard-evidence">
+                {formatPct(dash.evidence.evidence_coverage_pct)} of values backed by a document;{" "}
+                {dash.evidence.emission_inputs_evidenced} of {dash.evidence.emission_inputs} emission inputs.{" "}
+                <Link href={`/companies/${id}/evidence?fy=${encodeURIComponent(dash.fy)}`} className="underline">
+                  See what is missing
+                </Link>
+              </p>
+            </Card>
+          )}
           <Card title="Framework coverage">
             <MeterList
               label="Framework coverage"

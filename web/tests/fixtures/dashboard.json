@@ -1,88 +1,125 @@
 {
- "company": "Test Components Ltd",
- "fy": "FY2025-26",
- "years_available": [
-  "FY2024-25",
-  "FY2025-26"
- ],
- "values_entered": 24,
- "score": {
-  "overall": 66.6,
-  "band": "Strong",
-  "pillars": {
-   "E": 62.4,
-   "S": 57.1,
-   "G": 85.4
-  },
-  "kpi_coverage_pct": 100.0,
-  "top_gaps": [
-   {
-    "kpi": "renewable_share_pct",
-    "label": "Renewable share of electricity (%)",
-    "pillar": "E",
-    "potential_points": 8.1,
-    "missing_data": false,
-    "action": "Sign a green energy open-access PPA or install rooftop solar."
-   },
-   {
-    "kpi": "water_recycling_pct",
-    "label": "Water recycled (% of withdrawal)",
-    "pillar": "E",
-    "potential_points": 5.8,
-    "missing_data": false,
-    "action": "Add effluent treatment and reuse; target zero liquid discharge."
-   },
-   {
-    "kpi": "women_workforce_pct",
-    "label": "Women in workforce (%)",
-    "pillar": "S",
-    "potential_points": 4.5,
-    "missing_data": false,
-    "action": "Set gender hiring targets and fix retention (creche, safe transport, flexible shifts)."
-   },
-   {
-    "kpi": "women_mgmt_pct",
-    "label": "Women in management (%)",
-    "pillar": "S",
-    "potential_points": 3.1,
-    "missing_data": false,
-    "action": "Run a leadership pipeline programme for women managers."
-   },
-   {
-    "kpi": "training_hours",
-    "label": "Training hours per employee",
-    "pillar": "S",
-    "potential_points": 2.5,
-    "missing_data": false,
-    "action": "Plan structured skill and ESG awareness training for all employees."
-   }
+  "company": "Test Components Ltd",
+  "fy": "FY2025-26",
+  "years_available": [
+    "FY2024-25",
+    "FY2025-26"
   ],
-  "configured": true,
-  "message": null
- },
- "emissions": {
-  "scope1_tco2e": 829.4,
-  "scope2_location_tco2e": 8360.5,
-  "scope2_market_tco2e": 6470.3,
-  "total_tco2e": 7299.7,
-  "intensity_t_per_inr_crore": 15.368,
-  "intensity_t_per_employee": 5.572,
-  "renewable_share_pct": 22.6,
-  "complete": true,
-  "missing_factors": [],
-  "method": "GHG Protocol; total uses market-based Scope 2"
- },
- "emissions_yoy_pct": -9.7,
- "quality": {
-  "completeness_pct": 100.0,
-  "errors": 0,
-  "warnings": 2,
-  "ready_to_report": true
- },
- "framework_coverage": {
-  "BRSR": 79.3,
-  "BRSR_CORE": 73.9,
-  "GRI": 80.0,
-  "TCFD_IFRS_S2": 80.0
- }
+  "values_entered": 24,
+  "score": {
+    "overall": 66.6,
+    "band": "Strong",
+    "pillars": {
+      "E": 62.4,
+      "S": 57.1,
+      "G": 85.4
+    },
+    "kpi_coverage_pct": 100.0,
+    "top_gaps": [
+      {
+        "kpi": "renewable_share_pct",
+        "label": "Renewable share of electricity (%)",
+        "pillar": "E",
+        "potential_points": 8.1,
+        "missing_data": false,
+        "action": "Sign a green energy open-access PPA or install rooftop solar."
+      },
+      {
+        "kpi": "water_recycling_pct",
+        "label": "Water recycled (% of withdrawal)",
+        "pillar": "E",
+        "potential_points": 5.8,
+        "missing_data": false,
+        "action": "Add effluent treatment and reuse; target zero liquid discharge."
+      },
+      {
+        "kpi": "women_workforce_pct",
+        "label": "Women in workforce (%)",
+        "pillar": "S",
+        "potential_points": 4.5,
+        "missing_data": false,
+        "action": "Set gender hiring targets and fix retention (creche, safe transport, flexible shifts)."
+      },
+      {
+        "kpi": "women_mgmt_pct",
+        "label": "Women in management (%)",
+        "pillar": "S",
+        "potential_points": 3.1,
+        "missing_data": false,
+        "action": "Run a leadership pipeline programme for women managers."
+      },
+      {
+        "kpi": "training_hours",
+        "label": "Training hours per employee",
+        "pillar": "S",
+        "potential_points": 2.5,
+        "missing_data": false,
+        "action": "Plan structured skill and ESG awareness training for all employees."
+      }
+    ],
+    "configured": true,
+    "message": null
+  },
+  "emissions": {
+    "scope1_tco2e": 829.4,
+    "scope2_location_tco2e": 8360.5,
+    "scope2_market_tco2e": 6470.3,
+    "total_tco2e": 7299.7,
+    "intensity_t_per_inr_crore": 15.368,
+    "intensity_t_per_employee": 5.572,
+    "renewable_share_pct": 22.6,
+    "complete": true,
+    "missing_factors": [],
+    "method": "GHG Protocol; total uses market-based Scope 2"
+  },
+  "emissions_yoy_pct": -9.7,
+  "quality": {
+    "completeness_pct": 100.0,
+    "errors": 0,
+    "warnings": 2,
+    "ready_to_report": true
+  },
+  "framework_coverage": {
+    "BRSR": 79.3,
+    "BRSR_CORE": 73.9,
+    "GRI": 80.0,
+    "TCFD_IFRS_S2": 80.0
+  },
+  "evidence": {
+    "total": 24,
+    "levels": [
+      {
+        "level": "verified",
+        "label": "Verified",
+        "help": "Backed by a document and approved by a second person",
+        "count": 0,
+        "share_pct": 0.0
+      },
+      {
+        "level": "evidenced",
+        "label": "Backed by a document",
+        "help": "Linked to a bill or register, waiting for approval",
+        "count": 1,
+        "share_pct": 4.2
+      },
+      {
+        "level": "entered",
+        "label": "Typed, no document",
+        "help": "Typed in or imported, with no bill or register attached",
+        "count": 23,
+        "share_pct": 95.8
+      },
+      {
+        "level": "estimated",
+        "label": "Estimate",
+        "help": "Copied from last year and not yet checked",
+        "count": 0,
+        "share_pct": 0.0
+      }
+    ],
+    "evidence_coverage_pct": 4.2,
+    "verified_pct": 0.0,
+    "emission_inputs": 4,
+    "emission_inputs_evidenced": 1
+  }
 }

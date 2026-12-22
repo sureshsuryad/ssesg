@@ -21,10 +21,11 @@ async function Content({ params, searchParams }: Pick<PageProps<"/companies/[id]
   const loaded = await fetchOr(async () => {
     const [years, metrics] = await Promise.all([api.years(ctx.id), api.metrics()]);
     const fy = requested.success ? requested.data : defaultYear(years);
-    return { years, metrics, fy, values: await api.values(ctx.id, fy) };
+    const [values, quality] = await Promise.all([api.values(ctx.id, fy), api.evidenceQuality(ctx.id, fy)]);
+    return { years, metrics, fy, values, levels: Object.fromEntries(quality.values.map((v) => [v.id, v.level])) };
   });
   if ("problem" in loaded) return <ApiProblem message={loaded.problem} />;
-  const { years, metrics, fy, values } = loaded.data;
+  const { years, metrics, fy, values, levels } = loaded.data;
   {
     const canEdit = can(ctx.access.role, "data_entry");
 
@@ -56,6 +57,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/companies/[id]
             fy={fy}
             metrics={metrics}
             values={values}
+            levels={levels}
             canEdit={canEdit}
           />
         </div>

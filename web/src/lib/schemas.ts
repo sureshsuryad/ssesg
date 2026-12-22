@@ -108,6 +108,7 @@ export const dashboardSchema = z.object({
   }),
   framework_coverage: z.record(z.string(), z.number()),
   scope3: z.lazy(() => scope3DashboardSchema).optional(),
+  evidence: z.lazy(() => evidenceDashboardSchema).optional(),
 });
 export type Dashboard = z.infer<typeof dashboardSchema>;
 
@@ -539,3 +540,50 @@ export const copyPreviousSchema = z.object({
   copied: z.number().int(),
   skipped_existing: z.number().int(),
 });
+
+export const EVIDENCE_LEVELS = ["verified", "evidenced", "entered", "estimated"] as const;
+export type EvidenceLevel = (typeof EVIDENCE_LEVELS)[number];
+
+const evidenceLevelRowSchema = z.object({
+  level: z.enum(EVIDENCE_LEVELS),
+  label: z.string(),
+  help: z.string(),
+  count: z.number().int(),
+  share_pct: z.number().nullable(),
+});
+
+export const evidenceDashboardSchema = z.object({
+  total: z.number().int(),
+  levels: z.array(evidenceLevelRowSchema),
+  evidence_coverage_pct: z.number().nullable(),
+  verified_pct: z.number().nullable(),
+  emission_inputs: z.number().int(),
+  emission_inputs_evidenced: z.number().int(),
+});
+
+const evidenceValueSchema = z.object({
+  id: z.number().int(),
+  metric_code: z.string(),
+  site_id: z.number().int().nullable(),
+  value: z.number(),
+  status: z.string(),
+  entry_method: z.string(),
+  source_document_id: z.number().int().nullable(),
+  document: z.string().nullable(),
+  has_evidence: z.boolean(),
+  level: z.enum(EVIDENCE_LEVELS),
+  label: z.string(),
+  unit: z.string().nullable(),
+  pillar: z.string(),
+  drives_emissions: z.boolean(),
+});
+export type EvidenceValue = z.infer<typeof evidenceValueSchema>;
+
+export const evidenceQualitySchema = evidenceDashboardSchema.extend({
+  fy: z.string(),
+  counts: z.record(z.enum(EVIDENCE_LEVELS), z.number().int()),
+  values: z.array(evidenceValueSchema),
+  to_improve: z.array(evidenceValueSchema),
+  message: z.string().nullable(),
+});
+export type EvidenceQuality = z.infer<typeof evidenceQualitySchema>;

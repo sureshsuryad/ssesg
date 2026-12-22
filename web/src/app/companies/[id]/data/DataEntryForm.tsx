@@ -2,10 +2,11 @@
 
 import { useActionState, useState } from "react";
 
+import { EvidenceBadge } from "@/components/EvidenceBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { FormMessage, SubmitButton, inputClass } from "@/components/ui";
 import { formatInrCrore, formatNumber } from "@/lib/format";
-import type { Metric, MetricValue } from "@/lib/schemas";
+import type { EvidenceLevel, Metric, MetricValue } from "@/lib/schemas";
 
 import { saveData, submitForApproval } from "./actions";
 
@@ -41,12 +42,15 @@ export function DataEntryForm({
   fy,
   metrics,
   values,
+  levels,
   canEdit,
 }: {
   companyId: number;
   fy: string;
   metrics: Metric[];
   values: MetricValue[];
+  /** Evidence level of each value, by value id (from the API). */
+  levels: Record<number, EvidenceLevel>;
   canEdit: boolean;
 }) {
   const [tab, setTab] = useState<(typeof PILLARS)[number]["key"]>("E");
@@ -121,7 +125,7 @@ export function DataEntryForm({
               {metrics
                 .filter((m) => m.pillar === p.key)
                 .map((m) => (
-                  <MetricRow key={m.code} metric={m} current={byCode.get(m.code)} canEdit={canEdit} />
+                  <MetricRow key={m.code} metric={m} current={byCode.get(m.code)} levels={levels} canEdit={canEdit} />
                 ))}
             </ul>
           </div>
@@ -163,7 +167,18 @@ export function DataEntryForm({
   );
 }
 
-function MetricRow({ metric, current, canEdit }: { metric: Metric; current?: MetricValue; canEdit: boolean }) {
+function MetricRow({
+  metric,
+  current,
+  levels,
+  canEdit,
+}: {
+  metric: Metric;
+  current?: MetricValue;
+  levels: Record<number, EvidenceLevel>;
+  canEdit: boolean;
+}) {
+  const level = current ? levels[current.id] : undefined;
   const locked = current?.status === "approved" || current?.status === "submitted";
   const [typed, setTyped] = useState(display(current?.value));
   const id = `m-${metric.code}`;
@@ -190,6 +205,12 @@ function MetricRow({ metric, current, canEdit }: { metric: Metric; current?: Met
               <StatusBadge status={current.status} />
               <span className="ml-1">by {current.updated_by}</span>
               {current.entry_method === "ai_extracted" && <span className="ml-1">(read from a document)</span>}
+              {level && (
+                <>
+                  {" "}
+                  <EvidenceBadge level={level} />
+                </>
+              )}
             </>
           )}
         </p>

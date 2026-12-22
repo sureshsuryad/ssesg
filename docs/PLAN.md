@@ -29,7 +29,8 @@ Live: https://ssesg.vercel.app (website) · https://esg-compass-api.onrender.com
 | Scope 3 | 15 GHG Protocol categories; supplier-specific, activity-based and spend-based lines with quality labels; factors in Settings with source and year; supplier answers become lines; four-eyes approval; by-category and method mix; BRSR + GRI 305-3 | Scope 3, Settings, Suppliers |
 | Audit trail | Hash-chained, per company, chain check; safe under concurrent writes on PostgreSQL | Audit trail |
 | Faster data input | Upload a bill (PDF, photo, text): text PDFs read directly, scans and photos read by Claude when AI is on; every extracted value checked against the bill (quote must be in the document, number in the quote) and unticked if not; original file kept with SHA-256 fingerprint and downloadable; Excel template with every metric, upload with row-by-row check and preview, all-or-nothing save as drafts; copy last year's approved values as drafts | AI assistant, Data entry |
-| Tests | 57 API tests (SQLite and PostgreSQL), 36 unit tests, 12 browser tests from an empty database | CI-ready |
+| Evidence quality | Every value labelled Verified (document + approved), Backed by a document, Typed with no document, or Estimate (copied from last year); coverage shares with no made-up weights; values without a document listed with emission inputs first; attach an uploaded bill to any value (audited; cannot be removed once approved); badge on each Data entry field; dashboard card; "Data assurance readiness" section in the BRSR draft | Evidence, Dashboard, Data entry, Reports |
+| Tests | 62 API tests (SQLite and PostgreSQL), 38 unit tests, 13 browser tests from an empty database | CI-ready |
 
 Backend issues fixed: audit log readable across companies; spoofable X-User and the four-eyes bypass;
 audit-chain race on PostgreSQL; hard-coded scenario base year; physical risk summed across sites;

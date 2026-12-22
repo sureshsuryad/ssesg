@@ -18,6 +18,8 @@ India-first ESG platform. A company enters its data once, on screen, and ESG Com
 - **Faster data input**: upload a bill (PDF or photo) and its values are read and checked against the bill;
   fill one Excel template for every metric and site; start a new year from last year's approved numbers.
   Original files are kept as evidence with a SHA-256 fingerprint. Everything lands as a draft for approval.
+- **Evidence quality**: every number shows what backs it (verified, backed by a document, typed, estimate),
+  the share backed by bills, and a list of what to fix first; the BRSR draft includes an assurance-readiness table
 - **Approvals and audit**: draft → submitted → approved with a four-eyes rule, and a tamper-evident audit trail
 - **Sign-in and roles**: every company is private to its members (viewer, data entry, approver, admin);
   only the platform admin can change the shared Settings

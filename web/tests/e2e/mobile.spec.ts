@@ -12,7 +12,7 @@ test("every main page fits a phone screen without sideways scrolling", async ({ 
   await noSidewaysScroll(page);
   const companyUrl = page.url();
 
-  for (const path of ["/data", "/scope3", "/scenarios", "/sites", "/team", "/suppliers"]) {
+  for (const path of ["/data", "/scope3", "/evidence", "/scenarios", "/sites", "/team", "/suppliers"]) {
     await page.goto(companyUrl + path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await noSidewaysScroll(page);

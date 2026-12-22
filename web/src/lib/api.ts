@@ -14,6 +14,7 @@ import {
   dashboardSchema,
   documentSchema,
   draftSchema,
+  evidenceQualitySchema,
   evidenceSchema,
   emissionsSchema,
   frameworksSchema,
@@ -47,6 +48,7 @@ import {
   suppliersSchema,
   targetsSchema,
   userSchema,
+  valueSchema,
   valuesSchema,
   verifySchema,
   yearsSchema,
@@ -319,6 +321,10 @@ export const api = {
     return call("POST", `${c(id)}/documents/upload`, evidenceSchema, form);
   },
   documents: (id: number) => get(`${c(id)}/documents`, z.array(evidenceSchema)),
+  evidenceQuality: (id: number, fy: string) => get(`${c(id)}/evidence-quality${fyQuery(fy)}`, evidenceQualitySchema),
+  /** Attach an uploaded bill to a value (null detaches it). The number does not change. */
+  linkEvidence: (id: number, valueId: number, documentId: number | null) =>
+    call("PUT", `${c(id)}/values/${valueId}/evidence`, valueSchema, { document_id: documentId }),
 
   // Faster data input
   importValues: (id: number, fy: string, file: File, dryRun: boolean) => {

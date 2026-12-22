@@ -68,7 +68,20 @@ def _scope3_notes(d: Document, s3: dict) -> None:
                         ", ".join(m["factor_key"] for m in s3["missing_factors"]))
 
 
-def brsr(company: str, fy: str, values: dict, narratives: dict | None = None, s3: dict | None = None) -> bytes:
+def _evidence_section(d: Document, ev: dict) -> None:
+    """How much of the data is backed by evidence - what an assurance provider will ask first."""
+    d.add_heading("Data assurance readiness", level=1)
+    d.add_paragraph(f"{ev['total']} values reported. Evidence coverage: {ev['evidence_coverage_pct']}% backed by "
+                    f"a bill, invoice or register; {ev['verified_pct']}% also approved by a second person.")
+    _table(d, ["Evidence level", "Meaning", "Values", "Share"],
+           [[lv["label"], lv["help"], str(lv["count"]), f"{lv['share_pct']}%"] for lv in ev["levels"]])
+    missing = [r for r in ev["to_improve"] if r["drives_emissions"]]
+    if missing:
+        d.add_paragraph("Emission inputs without evidence: " + ", ".join(r["label"] for r in missing) + ".")
+
+
+def brsr(company: str, fy: str, values: dict, narratives: dict | None = None, s3: dict | None = None,
+         ev: dict | None = None) -> bytes:
     cat = metrics()
     em = emissions.calculate(values)
     d = _doc("Business Responsibility and Sustainability Report (Draft)", company, fy)
@@ -119,6 +132,8 @@ def brsr(company: str, fy: str, values: dict, narratives: dict | None = None, s3
     if em["missing_factors"]:
         d.add_paragraph("Emissions incomplete - no emission factor entered for: " +
                         ", ".join(m["label"] for m in em["missing_factors"]))
+    if ev and ev["total"]:
+        _evidence_section(d, ev)
     return _save(d)
 
 

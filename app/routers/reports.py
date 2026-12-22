@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import get_company
 from app.models import Company, Site
+from app.routers.evidence import summary as evidence_summary
 from app.services import aggregate, reports, scenarios, scope3
 
 router = APIRouter(prefix="/companies/{company_id}/reports", tags=["5. Reports (Word)"])
@@ -34,7 +35,9 @@ def brsr_report(fy: str, approved_only: bool = False, company: Company = Depends
                 db: Session = Depends(get_db)):
     values = _values(db, company, fy, approved_only)
     s3 = scope3.calculate(aggregate.scope3_entries(db, company.id, fy, approved_only))
-    return _file(reports.brsr(company.name, fy, values, s3=s3), f"BRSR-draft-{_slug(company.name)}-{fy}.docx")
+    # The evidence table covers the same values as the report (approved only, when asked)
+    ev = evidence_summary(db, company.id, fy, approved_only)
+    return _file(reports.brsr(company.name, fy, values, s3=s3, ev=ev), f"BRSR-draft-{_slug(company.name)}-{fy}.docx")
 
 
 @router.get("/gri")

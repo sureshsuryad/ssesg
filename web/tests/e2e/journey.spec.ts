@@ -256,6 +256,33 @@ test("faster input: read a PDF bill with evidence, import from Excel, copy last 
   await expect(page.getByLabel("Diesel consumed", { exact: false }).first()).toHaveValue("20000");
 });
 
+test("evidence: see what backs each number and attach the bill to an approved value", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}/evidence?fy=FY2025-26`);
+  await page.waitForLoadState("networkidle");
+  // 8 values: 5 approved typed values, 2 read from the PDF bill (drafts), 1 imported from the spreadsheet
+  await expect(page.getByTestId("evidence-coverage")).toContainText("25.0%");
+  await expect(page.getByTestId("evidence-verified")).toContainText("0.0%");
+  await expect(page.getByTestId("evidence-documents")).toContainText("fuel-and-water-march.pdf");
+  await expect(page.getByTestId("evidence-documents")).toContainText("Import spreadsheet");
+
+  const missing = page.getByTestId("evidence-missing");
+  await expect(missing.locator("li").first()).toContainText("feeds emissions");
+  const row = missing.locator("li", { hasText: "Grid electricity purchased" });
+  const bill = await row.locator("option", { hasText: "fuel-and-water-march.pdf" }).getAttribute("value");
+  await row.getByLabel(/Document for Grid electricity/).selectOption(bill ?? "");
+  await row.getByRole("button", { name: "Attach" }).click();
+  await expect(page.getByTestId("evidence-verified")).toContainText("12.5%");
+  await expect(page.getByTestId("evidence-coverage")).toContainText("37.5%");
+  await expect(missing.locator("li", { hasText: "Grid electricity purchased" })).toHaveCount(0);
+
+  // The level shows next to each field on Data entry, and on the dashboard
+  await page.goto(`${companyUrl}/data?fy=FY2025-26`);
+  await expect(page.locator("li", { hasText: "Grid electricity purchased" }).getByText("Verified")).toBeVisible();
+  await page.goto(`${companyUrl}?fy=FY2025-26`);
+  await expect(page.getByTestId("dashboard-evidence")).toContainText("37.5% of values backed by a document");
+});
+
 test("dashboard, scenarios, reports and audit use the entered numbers", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
 

@@ -40,3 +40,22 @@ describe("faster data input (fixtures produced by the real API)", () => {
     expect(previousFy("FY2000-01")).toBe("FY1999-00");
   });
 });
+
+import evidenceQuality from "../fixtures/evidence_quality.json";
+import { dashboardSchema, evidenceQualitySchema } from "@/lib/schemas";
+import dashboardFixture from "../fixtures/dashboard.json";
+
+describe("evidence quality (fixture produced by the real API)", () => {
+  it("parses levels, counts and the list to improve, emission inputs first", () => {
+    const q = evidenceQualitySchema.parse(evidenceQuality);
+    expect(q.counts.evidenced).toBe(1);
+    expect(q.levels.map((l) => l.level)).toEqual(["verified", "evidenced", "entered", "estimated"]);
+    expect(q.to_improve[0].drives_emissions).toBe(true);
+    expect(q.to_improve.every((v) => v.level === "entered" || v.level === "estimated")).toBe(true);
+  });
+
+  it("reads the evidence summary on the dashboard", () => {
+    const d = dashboardSchema.parse(dashboardFixture);
+    expect(d.evidence?.emission_inputs_evidenced).toBe(1);
+  });
+});

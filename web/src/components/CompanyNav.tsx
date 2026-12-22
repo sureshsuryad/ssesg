@@ -7,6 +7,7 @@ const TABS = [
   { href: "", label: "Dashboard" },
   { href: "/data", label: "Data entry" },
   { href: "/approvals", label: "Approvals" },
+  { href: "/evidence", label: "Evidence" },
   { href: "/scope3", label: "Scope 3" },
   { href: "/scenarios", label: "Scenarios & targets" },
   { href: "/reports", label: "Reports" },
