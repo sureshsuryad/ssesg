@@ -89,6 +89,29 @@ DATA_NOW = {
     "G_WOMEN_DIRECTORS": 2, "G_ESG_COMMITTEE": 1, "G_ETHICS_POLICY": 1, "G_CLIMATE_TARGET": 1, "G_DATA_BREACHES": 0,
 }
 
+# A test electricity bill (input for the upload tests), turned into a real one-page text PDF below.
+TEST_BILL_LINES = ["Maharashtra State Electricity Board", "Bill month: March 2026",
+                   "Units consumed: 12,500 kWh", "Diesel issued to DG set: 1,800 litres"]
+
+
+def make_text_pdf(lines: list[str]) -> bytes:
+    """A minimal valid PDF with a text layer, so pypdf can read it (test helper)."""
+    body = "BT /F1 12 Tf 50 750 Td 16 TL " + " ".join(f"({ln}) Tj T*" for ln in lines) + " ET"
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R "
+            "/Resources << /Font << /F1 5 0 R >> >> >>",
+            f"<< /Length {len(body)} >>\nstream\n{body}\nendstream",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, start=1):
+        offsets.append(len(out))
+        out += f"{i} 0 obj\n{o}\nendobj\n".encode()
+    xref = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode()
+    out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
+    return out
+
 
 PASSWORD = "test-pass-123"
 ADMIN = "admin@test.in"

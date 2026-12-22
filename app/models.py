@@ -11,7 +11,7 @@ Design:
 """
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -59,6 +59,24 @@ class Document(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class EvidenceFile(Base):
+    """The original uploaded file behind a Document, with its SHA-256 fingerprint.
+
+    Kept so anyone can download the exact bill a number came from and check it was not changed.
+    """
+    __tablename__ = "evidence_files"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"), unique=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    # How the text was obtained: plain (text/csv file), pdf_text (PDF text layer), ai_ocr (read by Claude), none
+    text_source: Mapped[str] = mapped_column(String(20))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class MetricValue(Base):
     __tablename__ = "metric_values"
     __table_args__ = (UniqueConstraint("company_id", "site_id", "fy", "metric_code", name="uq_value"),)
@@ -71,7 +89,7 @@ class MetricValue(Base):
     unit: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(20), default="draft")  # draft|submitted|approved|rejected
     source_document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"), nullable=True)
-    entry_method: Mapped[str] = mapped_column(String(20), default="manual")  # manual|ai_extracted|import|supplier
+    entry_method: Mapped[str] = mapped_column(String(20), default="manual")  # manual|ai_extracted|import|copied|supplier
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     updated_by: Mapped[str] = mapped_column(String(200), default="system")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

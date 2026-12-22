@@ -36,6 +36,41 @@ def _claude(prompt: str, max_tokens: int = 1200) -> str:
     return "".join(block.text for block in msg.content if getattr(block, "type", "") == "text").strip()
 
 
+TRANSCRIBE_SYSTEM = (
+    "You transcribe documents (utility bills, fuel invoices, registers) into plain text, like OCR. "
+    "Copy the text exactly as printed, including every number, unit, date and label, in reading order. "
+    "Keep tables as rows with ' | ' between cells. Mark anything you cannot read as [unreadable]. "
+    "Do not summarise, calculate, convert units, correct or add anything."
+)
+
+
+def transcribe(raw: bytes, media_type: str) -> str:
+    """Read a scanned PDF or a photo into text with Claude (idea from getomni-ai/zerox: OCR to text).
+
+    The transcription is stored as the document's text; extraction then runs on that text and every
+    extracted value is checked against it (services/grounding.py).
+    """
+    import base64
+
+    import anthropic
+
+    data = base64.standard_b64encode(raw).decode("ascii")
+    kind = "document" if media_type == "application/pdf" else "image"
+    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+    msg = client.messages.create(
+        model=config.ANTHROPIC_MODEL,
+        max_tokens=16000,
+        system=TRANSCRIBE_SYSTEM,
+        messages=[{"role": "user", "content": [
+            {"type": kind, "source": {"type": "base64", "media_type": media_type, "data": data}},
+            {"type": "text", "text": "Transcribe this document."},
+        ]}],
+    )
+    if msg.stop_reason == "refusal":
+        raise ValueError("The AI declined to read this file. Enter the values by hand.")
+    return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+
+
 def _json_from(text: str):
     match = re.search(r"\{.*\}|\[.*\]", text, re.S)
     if not match:
@@ -82,22 +117,24 @@ def extract(document_text: str) -> dict:
         prompt = (
             "Extract ESG activity data from this document. Allowed metrics (code -> label, unit):\n"
             f"{json.dumps(allowed)}\n\nReturn JSON only: {{\"items\": [{{\"metric_code\": str, \"value\": number, "
-            "\"unit\": str, \"confidence\": 0-1, \"evidence\": \"exact text you used\"}}]}}. Convert units to the "
-            "allowed unit (e.g. MWh -> kWh x1000). Skip anything you are not sure about.\n\nDOCUMENT:\n"
-            f"{document_text[:30000]}"
+            "\"unit\": str, \"confidence\": 0-1, \"evidence\": str}}]}}. \"evidence\" must be copied character "
+            "for character from the document: the shortest line or phrase that contains the number you used, never "
+            "reworded - it is checked against the document. Convert units to the allowed unit (e.g. MWh -> kWh x1000) "
+            "but keep the original number in the evidence. Skip anything you are not sure about.\n\nDOCUMENT:\n"
+            f"{document_text[:150000]}"
         )
-        items = _json_from(_claude(prompt, 1500)).get("items", [])
+        items = _json_from(_claude(prompt, 4000)).get("items", [])
         items = [i for i in items if i.get("metric_code") in catalogue]
         return {"mode": "claude", "items": items}
     return {"mode": "offline", "items": _offline_extract(document_text)}
 
 
 _PATTERNS = [
-    ("E_ELEC_GRID_KWH", r"(?:units?\s+consumed|electricity|energy\s+consumed)[^\d]{0,40}([\d,]+(?:\.\d+)?)\s*(kwh|mwh|units?)", "kWh"),
-    ("E_DIESEL_L", r"(?:diesel|hsd)[^\d]{0,40}([\d,]+(?:\.\d+)?)\s*(kl|litres?|liters?|l\b)", "litre"),
-    ("E_PETROL_L", r"petrol[^\d]{0,40}([\d,]+(?:\.\d+)?)\s*(kl|litres?|liters?|l\b)", "litre"),
-    ("E_WATER_WITHDRAWAL_KL", r"water[^\d]{0,40}([\d,]+(?:\.\d+)?)\s*(kl|m3|cubic\s*met(?:re|er)s?)", "kL"),
-    ("E_WASTE_GEN_T", r"waste[^\d]{0,40}([\d,]+(?:\.\d+)?)\s*(tonnes?|tons?|mt|kg)", "tonne"),
+    ("E_ELEC_GRID_KWH", r"(?:units?\s+consumed|electricity|energy\s+consumed)[^\d\n]{0,40}([\d,]+(?:\.\d+)?)[ \t]*(kwh|mwh|units?)", "kWh"),
+    ("E_DIESEL_L", r"(?:diesel|hsd)[^\d\n]{0,40}([\d,]+(?:\.\d+)?)[ \t]*(kl|litres?|liters?|l\b)", "litre"),
+    ("E_PETROL_L", r"petrol[^\d\n]{0,40}([\d,]+(?:\.\d+)?)[ \t]*(kl|litres?|liters?|l\b)", "litre"),
+    ("E_WATER_WITHDRAWAL_KL", r"water[^\d\n]{0,40}([\d,]+(?:\.\d+)?)[ \t]*(kl|m3|cubic\s*met(?:re|er)s?)", "kL"),
+    ("E_WASTE_GEN_T", r"waste[^\d\n]{0,40}([\d,]+(?:\.\d+)?)[ \t]*(tonnes?|tons?|mt|kg)", "tonne"),
 ]
 
 

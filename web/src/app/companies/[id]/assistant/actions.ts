@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { actionError } from "@/lib/actionError";
 import { api } from "@/lib/api";
-import { type ClaimResult, type Extraction, fySchema } from "@/lib/schemas";
+import { type ClaimResult, type Evidence, type Extraction, fySchema } from "@/lib/schemas";
 
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 const base = z.object({ companyId: z.number().int().positive(), fy: fySchema });
@@ -54,6 +54,28 @@ export async function readDocument(input: {
       .parse(input);
     const doc = await api.addDocument(i.companyId, i.filename, i.text);
     return api.extract(i.companyId, doc.id);
+  });
+}
+
+export type FileReading = { document: Evidence; extraction: Extraction | null };
+
+/**
+ * Uploads a bill (PDF, photo, text) as evidence, then reads values from it when it has readable text.
+ * A scan or photo without AI mode is still kept as evidence; extraction is then skipped.
+ */
+export async function readFile(form: FormData): Promise<Result<FileReading>> {
+  return attempt(async () => {
+    const i = base
+      .extend({
+        file: z
+          .instanceof(File, { message: "Choose a file first" })
+          .refine((f) => f.size > 0, "Choose a file first")
+          .refine((f) => f.size <= 4_000_000, "File too large (max 4 MB)"),
+      })
+      .parse({ companyId: Number(form.get("companyId")), fy: form.get("fy"), file: form.get("file") });
+    const document = await api.uploadDocument(i.companyId, i.file);
+    if (document.text_chars === 0) return { document, extraction: null };
+    return { document, extraction: await api.extract(i.companyId, document.id) };
   });
 }
 

@@ -5,16 +5,19 @@ import { CompanyHeader, RoleHint } from "@/components/CompanyHeader";
 import { YearTabs } from "@/components/YearTabs";
 import { api } from "@/lib/api";
 import { can, fetchOr, loadCompany } from "@/lib/companyContext";
-import { defaultYear, selectableYears } from "@/lib/format";
+import { defaultYear, previousFy, selectableYears } from "@/lib/format";
 import { fySchema } from "@/lib/schemas";
 
 import { DataEntryForm } from "./DataEntryForm";
+import { FasterInput } from "./FasterInput";
 
 async function Content({ params, searchParams }: Pick<PageProps<"/companies/[id]/data">, "params" | "searchParams">) {
   const ctx = await loadCompany(params);
   if ("problem" in ctx) return <ApiProblem message={ctx.problem} />;
 
-  const requested = fySchema.safeParse((await searchParams).fy);
+  const query = await searchParams;
+  const requested = fySchema.safeParse(query.fy);
+  const loaded_ = typeof query.loaded === "string" ? query.loaded.slice(0, 20) : "";
   const loaded = await fetchOr(async () => {
     const [years, metrics] = await Promise.all([api.years(ctx.id), api.metrics()]);
     const fy = requested.success ? requested.data : defaultYear(years);
@@ -41,9 +44,14 @@ async function Content({ params, searchParams }: Pick<PageProps<"/companies/[id]
             <RoleHint ctx={ctx} need="Entering data needs the data entry role or higher." />
           </div>
         )}
+        {canEdit && (
+          <div className="mt-6">
+            <FasterInput key={fy} companyId={ctx.id} fy={fy} previousFy={previousFy(fy)} />
+          </div>
+        )}
         <div className="mt-6">
           <DataEntryForm
-            key={fy}
+            key={`${fy}:${loaded_}`}
             companyId={ctx.id}
             fy={fy}
             metrics={metrics}

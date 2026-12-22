@@ -20,6 +20,10 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 - AI only suggests: at most DRAFT values (entry_method "ai_extracted"). Prompts contain only this company's
   data and forbid inventing figures. Every AI feature has an offline mode.
 - Four-eyes rule on approvals; approved values are locked.
+- Faster input never bypasses review: uploads, Excel imports (entry_method "import") and copies from last year
+  (entry_method "copied") land as drafts. Uploaded files are kept in evidence_files with their SHA-256.
+  AI-extracted values go through services/grounding.py; ungrounded ones are flagged and start unticked.
+- New columns need a NEW table (there are no migrations; create_all does not alter existing tables).
 - Sign-in (JWT) on every endpoint except /health, /auth/register, /auth/login and the supplier portal.
   Company endpoints use deps.get_company (any member) or deps.company_role("data_entry"|"approver"|"admin").
   Settings writes use deps.require_platform_admin. Audit entries name the signed-in user's email.
@@ -30,10 +34,12 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
 
 ## Structure
 app/data          metrics.json, kpis.json, scope3_categories.json (structure)
-app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context, scope3
-app/routers       auth, settings, companies, data, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
+app/services      aggregate, emissions, scoring, quality, frameworks, scenarios, reports, ai, audit, auth, context, scope3,
+                  documents (bill reading), grounding (checks AI values against the bill), importer (Excel/CSV)
+app/routers       auth, settings, companies, data, imports, analytics, scenarios, scope3, reports, ai, suppliers, audit_routes
 web/              the website (Next.js); see web/CLAUDE.md
-tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_ai_claude_path
+tests             conftest (test inputs, sign-in helpers), test_engines, test_api, test_auth, test_scope3, test_inputs,
+                  test_ai_claude_path
 
 ## Commands
 pip install -r requirements.txt

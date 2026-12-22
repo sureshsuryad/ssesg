@@ -10,14 +10,17 @@ import {
   companiesSchema,
   companySchema,
   copilotSchema,
+  copyPreviousSchema,
   dashboardSchema,
   documentSchema,
   draftSchema,
+  evidenceSchema,
   emissionsSchema,
   frameworksSchema,
   extractSchema,
   factorMetricsSchema,
   healthSchema,
+  importResultSchema,
   kpisSchema,
   invitedSupplierSchema,
   memberSchema,
@@ -94,7 +97,11 @@ const validationItemSchema = z.object({
   msg: z.string(),
 });
 const errorBodySchema = z.object({
-  detail: z.union([z.string(), z.array(validationItemSchema)]),
+  detail: z.union([
+    z.string(),
+    z.array(validationItemSchema),
+    z.object({ message: z.string(), errors: z.array(z.object({ row: z.number(), error: z.string() })).optional() }),
+  ]),
 });
 
 /** Turns FastAPI's error body into one readable sentence. */
@@ -103,6 +110,10 @@ export function errorMessage(body: unknown, status: number): string {
   if (!parsed.success) return `The API returned an error (${status}).`;
   const { detail } = parsed.data;
   if (typeof detail === "string") return detail;
+  if (!Array.isArray(detail)) {
+    const rows = (detail.errors ?? []).slice(0, 5).map((e) => `row ${e.row}: ${e.error}`);
+    return [detail.message, ...rows].join(" ");
+  }
   return detail
     .map((d) => {
       const field = (d.loc ?? []).filter((p) => p !== "body").join(" › ");
@@ -118,7 +129,8 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
   if (process.env.API_KEY) headers["X-API-Key"] = process.env.API_KEY;
   const token = await getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isForm = body instanceof FormData;
+  if (body !== undefined && !isForm) headers["Content-Type"] = "application/json";
 
   const base = baseUrl();
   let res: Response;
@@ -126,7 +138,7 @@ async function send(method: Method, path: string, body?: unknown): Promise<Respo
     res = await fetch(`${base}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
       cache: "no-store",
     });
   } catch (e) {
@@ -300,6 +312,23 @@ export const api = {
     call("POST", `${c(id)}/documents/${documentId}/extract`, extractSchema),
   applyExtracted: (id: number, documentId: number, fy: string, items: ValueInput[]) =>
     call("POST", `${c(id)}/documents/${documentId}/apply`, valuesSchema, { fy, items }),
+  /** Upload a bill as evidence (PDF, photo, text). The original file and its SHA-256 are kept. */
+  uploadDocument: (id: number, file: File) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return call("POST", `${c(id)}/documents/upload`, evidenceSchema, form);
+  },
+  documents: (id: number) => get(`${c(id)}/documents`, z.array(evidenceSchema)),
+
+  // Faster data input
+  importValues: (id: number, fy: string, file: File, dryRun: boolean) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const q = new URLSearchParams({ fy, dry_run: dryRun ? "true" : "false" });
+    return call("POST", `${c(id)}/import?${q}`, importResultSchema, form);
+  },
+  copyPreviousYear: (id: number, fy: string) =>
+    call("POST", `${c(id)}/copy-previous-year`, copyPreviousSchema, { fy }),
 
   /** Raw response for file downloads (Word reports). */
   download: (path: string) => send("GET", path),

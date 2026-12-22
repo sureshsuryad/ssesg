@@ -15,6 +15,9 @@ India-first ESG platform. A company enters its data once, on screen, and ESG Com
 - **Scope 3 (value chain)**: the 15 GHG Protocol categories, each line measured with the supplier's own figure,
   a physical quantity × factor, or money spent × factor (labelled most accurate / good / rough estimate);
   same approvals; in the dashboard, BRSR draft and GRI 305-3
+- **Faster data input**: upload a bill (PDF or photo) and its values are read and checked against the bill;
+  fill one Excel template for every metric and site; start a new year from last year's approved numbers.
+  Original files are kept as evidence with a SHA-256 fingerprint. Everything lands as a draft for approval.
 - **Approvals and audit**: draft → submitted → approved with a four-eyes rule, and a tamper-evident audit trail
 - **Sign-in and roles**: every company is private to its members (viewer, data entry, approver, admin);
   only the platform admin can change the shared Settings

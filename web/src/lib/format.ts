@@ -114,3 +114,9 @@ export function defaultYear(existing: string[], today: Date = new Date()): strin
 export function formatFactor(value: number | null | undefined): string {
   return value == null ? NOT_REPORTED : value.toLocaleString("en-IN", { maximumFractionDigits: 6 });
 }
+
+/** FY2025-26 -> FY2024-25 */
+export function previousFy(fy: string): string {
+  const start = Number(fy.slice(2, 6)) - 1;
+  return `FY${start}-${String(start + 1).slice(-2)}`;
+}

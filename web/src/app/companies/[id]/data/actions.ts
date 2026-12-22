@@ -6,7 +6,7 @@ import { z } from "zod";
 import { actionError } from "@/lib/actionError";
 import type { ActionState } from "@/lib/actionState";
 import { api } from "@/lib/api";
-import { fySchema } from "@/lib/schemas";
+import { fySchema, type ImportResult } from "@/lib/schemas";
 
 const ids = z.object({ companyId: z.coerce.number().int().positive(), fy: fySchema });
 
@@ -49,5 +49,44 @@ export async function submitForApproval(_: ActionState, form: FormData): Promise
     return { ok: true, message: `Sent ${valueIds.length} value${valueIds.length === 1 ? "" : "s"} for approval.` };
   } catch (e) {
     return actionError(e);
+  }
+}
+
+export async function copyPreviousYear(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const { companyId, fy } = ids.parse({ companyId: form.get("companyId"), fy: form.get("fy") });
+    const r = await api.copyPreviousYear(companyId, fy);
+    refresh();
+    if (r.copied === 0) {
+      return { ok: true, message: `Nothing copied: every approved ${r.from_fy} value already has a ${fy} value.` };
+    }
+    return {
+      ok: true,
+      message: `Copied ${r.copied} approved value${r.copied === 1 ? "" : "s"} from ${r.from_fy} as drafts. Check each one, change what is different this year, then send for approval.`,
+    };
+  } catch (e) {
+    return actionError(e);
+  }
+}
+
+const MAX_FILE = 4_000_000;
+const fileSchema = z
+  .instanceof(File, { message: "Choose a file first" })
+  .refine((f) => f.size > 0, "Choose a file first")
+  .refine((f) => f.size <= MAX_FILE, "File too large (max 4 MB)");
+
+type ImportOutcome = { ok: true; data: ImportResult } | { ok: false; message: string };
+
+/** Checks (dryRun) or saves an Excel / CSV import. Saving only happens when the check found no errors. */
+export async function runImport(form: FormData): Promise<ImportOutcome> {
+  try {
+    const { companyId, fy } = ids.parse({ companyId: form.get("companyId"), fy: form.get("fy") });
+    const file = fileSchema.parse(form.get("file"));
+    const dryRun = form.get("save") !== "1";
+    const data = await api.importValues(companyId, fy, file, dryRun);
+    if (!dryRun) refresh();
+    return { ok: true, data };
+  } catch (e) {
+    return { ok: false, message: actionError(e)?.message ?? "Something went wrong" };
   }
 }

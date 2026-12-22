@@ -1,0 +1,56 @@
+{
+  "fy": "FY2025-26",
+  "rows": [
+    {
+      "row": 2,
+      "metric_code": "E_DIESEL_L",
+      "label": "Diesel consumed",
+      "unit": "litre",
+      "site": null,
+      "site_id": null,
+      "value": 270000.0,
+      "note": null,
+      "action": "update",
+      "old_value": 265000.0,
+      "old_status": "draft"
+    },
+    {
+      "row": 3,
+      "metric_code": "E_LPG_KG",
+      "label": "LPG consumed",
+      "unit": "kg",
+      "site": null,
+      "site_id": null,
+      "value": 40000.0,
+      "note": null,
+      "action": "unchanged",
+      "old_value": 40000.0,
+      "old_status": "draft"
+    },
+    {
+      "row": 4,
+      "metric_code": "E_DIESEL_L",
+      "label": "Diesel consumed",
+      "unit": "litre",
+      "site": "Plant A",
+      "site_id": 1,
+      "value": 1000.0,
+      "note": null,
+      "action": "create",
+      "old_value": null,
+      "old_status": null
+    }
+  ],
+  "errors": [
+    {
+      "row": 5,
+      "metric_code": "NOPE",
+      "error": "Unknown metric_code. Use the codes in the template"
+    }
+  ],
+  "create": 1,
+  "update": 1,
+  "unchanged": 1,
+  "saved": 0,
+  "document_id": null
+}

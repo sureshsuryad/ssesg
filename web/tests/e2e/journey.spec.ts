@@ -179,6 +179,83 @@ test("the approver approves the submitted values", async ({ page }) => {
   await expect(page.getByLabel("Diesel consumed", { exact: false }).first()).toBeDisabled();
 });
 
+/** A one-page PDF with a real text layer, like a bill downloaded from a utility portal (test input). */
+function textPdf(lines: string[]): Buffer {
+  const body = `BT /F1 12 Tf 50 750 Td 16 TL ${lines.map((l) => `(${l}) Tj T*`).join(" ")} ET`;
+  const objs = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Length ${body.length} >>\nstream\n${body}\nendstream`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objs.forEach((o, i) => {
+    offsets.push(out.length);
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+  out += offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(out, "latin1");
+}
+
+test("faster input: read a PDF bill with evidence, import from Excel, copy last year", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+
+  // 1. Upload a PDF bill: values are read, matched to the bill, and saved as drafts linked to the file
+  await page.goto(`${companyUrl}/assistant?fy=FY2025-26`);
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("evidence-file").setInputFiles({
+    name: "fuel-and-water-march.pdf",
+    mimeType: "application/pdf",
+    buffer: textPdf(["Fleet fuel statement March 2026", "Petrol used in vehicles: 1,500 litres", "Water drawn from borewell: 2,400 kL"]),
+  });
+  await page.getByRole("button", { name: "Read document" }).click();
+  await expect(page.getByText(/Found 2 value\(s\), each matched to the document/)).toBeVisible();
+  await expect(page.getByText("✓ Found in the document")).toHaveCount(2);
+  await expect(page.getByTestId("evidence-info")).toContainText("PDF text");
+  await expect(page.getByTestId("evidence-info")).toContainText("fingerprint");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download original" }).click();
+  expect((await download).suggestedFilename()).toBe("fuel-and-water-march.pdf");
+  await page.getByRole("button", { name: "Save 2 as draft" }).click();
+  await expect(page.getByText(/Saved 2 draft value\(s\) for FY2025-26, linked to the document/)).toBeVisible();
+
+  // 2. Excel: the template downloads; a file with a locked row is refused with row numbers; a fixed file saves
+  await page.goto(`${companyUrl}/data?fy=FY2025-26`);
+  await page.waitForLoadState("networkidle");
+  const template = page.waitForEvent("download");
+  await page.getByTestId("import-template").click();
+  expect((await template).suggestedFilename()).toBe("esg-import-FY2025-26.xlsx");
+
+  const csv = (rows: string[]) => ({
+    name: "values.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(["metric_code,metric,unit,site,value,note", ...rows].join("\n")),
+  });
+  await page.getByTestId("import-file").setInputFiles(csv(["E_DIESEL_L,,,,25000,", "E_LPG_KG,,,,3000,from gas register"]));
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-errors")).toContainText("Row 2 (E_DIESEL_L): This value is approved and locked");
+  await expect(page.getByTestId("import-save")).toHaveCount(0);
+
+  await page.getByTestId("import-file").setInputFiles(csv(["E_LPG_KG,,,,3000,from gas register"]));
+  await page.getByRole("button", { name: "Check file" }).click();
+  await expect(page.getByTestId("import-preview")).toContainText("1 new");
+  await page.getByTestId("import-save").click();
+  await expect(page.getByText(/Saved 1 value as drafts for FY2025-26/)).toBeVisible();
+  await expect(page.getByLabel("LPG consumed", { exact: false }).first()).toHaveValue("3000");
+
+  // 3. Next year starts from last year's approved numbers, as drafts
+  await page.goto(`${companyUrl}/data?fy=FY2026-27`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Copy approved FY2025-26 values" }).click();
+  await expect(page.getByText(/Copied 5 approved values from FY2025-26 as drafts/)).toBeVisible();
+  await expect(page.getByLabel("Diesel consumed", { exact: false }).first()).toHaveValue("20000");
+});
+
 test("dashboard, scenarios, reports and audit use the entered numbers", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
 

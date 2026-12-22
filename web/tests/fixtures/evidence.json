@@ -1,0 +1,15 @@
+{
+  "id": 1,
+  "filename": "bill.pdf",
+  "doc_type": "other",
+  "uploaded_by": "maker@test.in",
+  "created_at": "2026-12-22T18:21:18.361897+00:00",
+  "text_chars": 132,
+  "duplicate": false,
+  "sha256": "699b6709e4025c1f845bdd9a8a54bbe6c99780e448b922a626386242cc468599",
+  "content_type": "application/pdf",
+  "size_bytes": 731,
+  "text_source": "pdf_text",
+  "has_file": true,
+  "message": null
+}

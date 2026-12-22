@@ -1,0 +1,31 @@
+{
+  "document_id": 1,
+  "mode": "offline",
+  "items": [
+    {
+      "metric_code": "E_ELEC_GRID_KWH",
+      "value": 12500.0,
+      "unit": "kWh",
+      "confidence": 0.7,
+      "evidence": "arch 2026\nUnits consumed: 12,500 kWh\nDiesel is",
+      "start": 58,
+      "end": 104,
+      "grounded": true,
+      "warning": null
+    },
+    {
+      "metric_code": "E_DIESEL_L",
+      "value": 1800.0,
+      "unit": "litre",
+      "confidence": 0.7,
+      "evidence": "2,500 kWh\nDiesel issued to DG set: 1,800 litres",
+      "start": 85,
+      "end": 132,
+      "grounded": true,
+      "warning": null
+    }
+  ],
+  "grounded": 2,
+  "not_grounded": 0,
+  "next_step": "Review the items, then POST them to /documents/{id}/apply to save as draft values."
+}

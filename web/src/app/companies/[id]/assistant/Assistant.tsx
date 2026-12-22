@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { Card } from "@/components/Card";
 import { Button, Field, Input, Select, inputClass } from "@/components/ui";
-import type { ClaimResult, Metric } from "@/lib/schemas";
+import type { ClaimResult, Extraction, Metric } from "@/lib/schemas";
 
-import { askCopilot, checkClaim, draftSection, readDocument, saveExtracted } from "./actions";
+import { askCopilot, checkClaim, draftSection, readDocument, readFile, saveExtracted } from "./actions";
 
 const SECTION_LABELS: Record<string, string> = {
   brsr_section_b: "BRSR Section B: management and process",
@@ -194,7 +194,25 @@ function Drafter({ companyId, fy, sections }: { companyId: number; fy: string; s
   );
 }
 
-type ReviewItem = { metric_code: string; value: string; keep: boolean; evidence?: string | null; confidence?: number | null };
+type ReviewItem = {
+  metric_code: string;
+  value: string;
+  keep: boolean;
+  evidence?: string | null;
+  confidence?: number | null;
+  grounded: boolean;
+  warning?: string | null;
+};
+
+const TEXT_SOURCE: Record<string, string> = {
+  plain: "text file",
+  pdf_text: "PDF text",
+  ai_ocr: "read by AI from the scan",
+  none: "scan or photo, not read",
+  pasted: "pasted text",
+};
+
+type Evidence = { id: number; filename: string; sha256: string | null; text_source: string; has_file: boolean };
 
 function DocumentReader({
   companyId,
@@ -209,24 +227,56 @@ function DocumentReader({
 }) {
   const [filename, setFilename] = useState("electricity-bill.txt");
   const [text, setText] = useState("");
+  const [mode, setMode] = useState<"file" | "text">("file");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [documentId, setDocumentId] = useState<number | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const labels = new Map(metrics.map((m) => [m.code, `${m.label} (${m.unit})`]));
 
+  const showItems = (docId: number, found: Extraction["items"]) => {
+    setDocumentId(docId);
+    // Values not found in the document start unticked: a person must look at them first.
+    setItems(found.map((i) => ({ ...i, value: String(i.value), keep: i.grounded })));
+    const unchecked = found.filter((i) => !i.grounded).length;
+    setMessage(
+      found.length
+        ? {
+            ok: true,
+            text: `Found ${found.length} value(s)${unchecked ? `; ${unchecked} could not be matched to the document and are unticked` : ", each matched to the document"}. Check each one, then save them as drafts.`,
+          }
+        : { ok: false, text: "No values found in this document. Enter them on the Data entry page and link them to it." },
+    );
+  };
+
   const read = (e: React.FormEvent) => {
     e.preventDefault();
+    setItems([]);
+    setEvidence(null);
     start(async () => {
-      const r = await readDocument({ companyId, fy, filename, text });
+      if (mode === "text") {
+        const r = await readDocument({ companyId, fy, filename, text });
+        if (!r.ok) return setMessage({ ok: false, text: r.message });
+        setEvidence({ id: r.data.document_id, filename, sha256: null, text_source: "pasted", has_file: false });
+        return showItems(r.data.document_id, r.data.items);
+      }
+      const file = fileRef.current?.files?.[0];
+      if (!file) return setMessage({ ok: false, text: "Choose a PDF, photo or text file first." });
+      const form = new FormData();
+      form.set("companyId", String(companyId));
+      form.set("fy", fy);
+      form.set("file", file);
+      const r = await readFile(form);
       if (!r.ok) return setMessage({ ok: false, text: r.message });
-      setDocumentId(r.data.document_id);
-      setItems(r.data.items.map((i) => ({ ...i, value: String(i.value), keep: true })));
-      setMessage(
-        r.data.items.length
-          ? { ok: true, text: `Found ${r.data.items.length} value(s). Check each one, then save them as drafts.` }
-          : { ok: false, text: "No values found in this text. Enter them on the Data entry page instead." },
-      );
+      const { document, extraction } = r.data;
+      setEvidence(document);
+      if (!extraction) {
+        setDocumentId(null);
+        return setMessage({ ok: false, text: document.message ?? "This file has no readable text. Enter the values by hand." });
+      }
+      showItems(document.id, extraction.items);
     });
   };
 
@@ -254,18 +304,54 @@ function DocumentReader({
       ) : (
         <div className="space-y-3">
           <form onSubmit={read} className="space-y-3">
-            <Field label="Document name">
-              <Input value={filename} onChange={(e) => setFilename(e.target.value)} maxLength={200} />
-            </Field>
-            <Field label="Paste the text of the bill, invoice or register" hint="Text only for now; PDF and photo reading comes later.">
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                rows={5}
-                className={inputClass}
-                placeholder="e.g. TANGEDCO HT bill March. Units consumed: 742,500 kWh. Diesel issued to DG sets 18,400 litres."
-              />
-            </Field>
+            <div role="radiogroup" aria-label="How to give the document" className="flex gap-4 text-sm">
+              {(
+                [
+                  ["file", "Upload a file"],
+                  ["text", "Paste text"],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="doc-mode"
+                    checked={mode === value}
+                    onChange={() => setMode(value)}
+                    className="accent-emerald-700"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {mode === "file" ? (
+              <Field
+                label="Bill, invoice or register (PDF, photo, or text file; max 4 MB)"
+                hint="The original file is kept as evidence with its fingerprint. Scans and photos are read when AI mode is on."
+              >
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.csv,application/pdf,image/*,text/plain,text/csv"
+                  className={inputClass}
+                  data-testid="evidence-file"
+                />
+              </Field>
+            ) : (
+              <>
+                <Field label="Document name">
+                  <Input value={filename} onChange={(e) => setFilename(e.target.value)} maxLength={200} />
+                </Field>
+                <Field label="Paste the text of the bill, invoice or register">
+                  <textarea
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    rows={5}
+                    className={inputClass}
+                    placeholder="e.g. TANGEDCO HT bill March. Units consumed: 742,500 kWh. Diesel issued to DG sets 18,400 litres."
+                  />
+                </Field>
+              </>
+            )}
             <Button type="submit" disabled={pending}>
               {pending && documentId === null ? "Reading…" : "Read document"}
             </Button>
@@ -279,6 +365,21 @@ function DocumentReader({
                   <Link href={`/companies/${companyId}/data?fy=${fy}`} className="underline">
                     Open data entry
                   </Link>
+                </>
+              )}
+            </p>
+          )}
+          {evidence && (
+            <p className="text-xs text-gray-600" data-testid="evidence-info">
+              Evidence #{evidence.id}: {evidence.filename} ({TEXT_SOURCE[evidence.text_source] ?? evidence.text_source})
+              {evidence.sha256 && <> · fingerprint {evidence.sha256.slice(0, 12)}…</>}
+              {evidence.has_file && (
+                <>
+                  {" "}
+                  ·{" "}
+                  <a href={`/companies/${companyId}/evidence/${evidence.id}`} className="underline">
+                    Download original
+                  </a>
                 </>
               )}
             </p>
@@ -298,6 +399,11 @@ function DocumentReader({
                     <div className="text-sm">
                       <p className="font-medium text-gray-900">{labels.get(item.metric_code) ?? item.metric_code}</p>
                       {item.evidence && <p className="text-xs text-gray-500">Evidence: &ldquo;{item.evidence}&rdquo;</p>}
+                      {item.grounded ? (
+                        <p className="text-xs font-medium text-emerald-800">✓ Found in the document</p>
+                      ) : (
+                        <p className="text-xs font-medium text-amber-800">⚠ {item.warning ?? "Not found in the document. Check by hand."}</p>
+                      )}
                     </div>
                     <Input
                       value={item.value}

@@ -283,6 +283,9 @@ export const extractSchema = z.object({
       unit: z.string().nullable().optional(),
       confidence: z.number().nullable().optional(),
       evidence: z.string().nullable().optional(),
+      /** True when the quoted evidence is really in the document and contains the number. */
+      grounded: z.boolean().default(false),
+      warning: z.string().nullable().optional(),
     }),
   ),
 });
@@ -486,3 +489,53 @@ export const scope3SummarySchema = scope3DashboardSchema.extend({
   note: z.string(),
 });
 export type Scope3Summary = z.infer<typeof scope3SummarySchema>;
+
+/** An evidence document: the original file is kept with its SHA-256 fingerprint. */
+export const evidenceSchema = z.object({
+  id: z.number().int(),
+  filename: z.string(),
+  doc_type: z.string(),
+  uploaded_by: z.string(),
+  created_at: z.string(),
+  text_chars: z.number().int(),
+  duplicate: z.boolean(),
+  sha256: z.string().nullable(),
+  content_type: z.string(),
+  size_bytes: z.number().int(),
+  text_source: z.enum(["plain", "pdf_text", "ai_ocr", "none", "pasted"]),
+  has_file: z.boolean(),
+  message: z.string().nullable(),
+});
+export type Evidence = z.infer<typeof evidenceSchema>;
+
+export const importRowSchema = z.object({
+  row: z.number().int(),
+  metric_code: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  site: z.string().nullable(),
+  site_id: z.number().int().nullable(),
+  value: z.number(),
+  note: z.string().nullable(),
+  action: z.enum(["create", "update", "unchanged", "locked"]),
+  old_value: z.number().nullable(),
+  old_status: z.string().nullable(),
+});
+export const importResultSchema = z.object({
+  fy: z.string(),
+  rows: z.array(importRowSchema),
+  errors: z.array(z.object({ row: z.number().int(), metric_code: z.string(), error: z.string() })),
+  create: z.number().int(),
+  update: z.number().int(),
+  unchanged: z.number().int(),
+  saved: z.number().int(),
+  document_id: z.number().int().nullable(),
+});
+export type ImportResult = z.infer<typeof importResultSchema>;
+
+export const copyPreviousSchema = z.object({
+  from_fy: z.string(),
+  fy: z.string(),
+  copied: z.number().int(),
+  skipped_existing: z.number().int(),
+});

@@ -67,6 +67,7 @@ class ValueOut(BaseModel):
     source_document_id: int | None
     entry_method: str
     updated_by: str
+    note: str | None = None
 
 
 class StatusChange(BaseModel):
