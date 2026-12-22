@@ -9,7 +9,7 @@ import { can, fetchOr, loadCompany } from "@/lib/companyContext";
 import { defaultYear, selectableYears } from "@/lib/format";
 import { fySchema } from "@/lib/schemas";
 
-import { MonthlySheet } from "./MonthlySheet";
+import { MonthlyWorkspace } from "./MonthlySheet";
 
 async function Content({
   params,
@@ -59,7 +59,7 @@ async function Content({
         </div>
       )}
       <div className="mt-4">
-        <MonthlySheet key={`${fy}:${siteId}:${version}`} companyId={ctx.id} sheet={sheet} canEdit={canEdit} />
+        <MonthlyWorkspace version={`${fy}:${siteId}:${version}`} companyId={ctx.id} sheet={sheet} canEdit={canEdit} />
       </div>
     </>
   );

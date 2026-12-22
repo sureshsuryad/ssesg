@@ -5,6 +5,8 @@ import { formatPct } from "@/lib/format";
 import { NEXT_STEP_HREF } from "@/lib/navigation";
 import { HOME_STEPS } from "@/lib/schemas";
 
+import { WelcomeGuide } from "./WelcomeGuide";
+
 const STEP_LABELS = { setup: "Set up", collect: "Collect", review: "Review", report: "Report" } as const;
 const WAITING_HREF: Record<string, string> = { approvals: "/approvals", data: "/data", checks: "/data", tasks: "/tasks" };
 
@@ -17,8 +19,32 @@ export async function HomePanel({ companyId, fy }: { companyId: number; fy: stri
     const path = NEXT_STEP_HREF[key] ?? "";
     return path.startsWith("#") ? path : `${base}${path}?fy=${encodeURIComponent(fy)}`;
   };
+  const st = home.start;
+  const fyq = `?fy=${encodeURIComponent(fy)}`;
+  const canSetUp = home.role === "admin";
+  const guide = st && home.role !== "auditor" && home.role !== "viewer"
+    ? [
+        ...(canSetUp
+          ? [
+              { key: "setup", title: "Tell us how you report", detail: "Reporting year, base year and boundary. 2 minutes.",
+                href: `${base}/setup`, done: st.profile_done },
+              { key: "sites", title: "Add your sites", detail: "Your plants, offices and warehouses.",
+                href: `${base}/sites`, done: st.sites > 0 },
+            ]
+          : []),
+        { key: "data", title: "Enter your first numbers", detail: "Type a month's electricity and diesel, or upload a bill and let the app read it.",
+          href: `${base}/monthly${fyq}`, done: st.values > 0 },
+        { key: "send", title: "Send them for approval", detail: "On Data entry, tick your values and press Send for approval.",
+          href: `${base}/data${fyq}`, done: st.sent > 0 },
+        ...(canSetUp
+          ? [{ key: "team", title: "Invite a colleague to approve", detail: "A second person checks every number. Add them on Team.",
+               href: `${base}/team`, done: st.members > 1 }]
+          : []),
+      ]
+    : [];
   return (
     <section aria-label="Next step" className="mb-6 space-y-4" data-testid="home-panel">
+      {guide.length > 0 && <WelcomeGuide companyId={companyId} steps={guide} />}
       <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label={`Reporting progress for ${fy}`}>
         {HOME_STEPS.map((k, i) => {
           const s = home.steps[k];

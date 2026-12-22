@@ -18,23 +18,45 @@ function initialGrid(sheet: Monthly): Grid {
 }
 
 /**
- * Month-by-month worksheet. Typing only changes local state; nothing is sent until "Save months".
- * Values are shown in the metric's unit; a row's unit picker converts what you type (1 MWh = 1000 kWh).
+ * Holds the save message outside the worksheet: the worksheet is re-created with fresh numbers after each
+ * save (its key changes), and the message must survive that.
  */
-export function MonthlySheet({
+export function MonthlyWorkspace({
+  version,
   companyId,
   sheet,
   canEdit,
 }: {
+  version: string;
   companyId: number;
   sheet: Monthly;
   canEdit: boolean;
+}) {
+  const [state, setState] = useState<ActionState>(null);
+  return <MonthlySheet key={version} companyId={companyId} sheet={sheet} canEdit={canEdit} state={state} setState={setState} />;
+}
+
+/**
+ * Month-by-month worksheet. Typing only changes local state; nothing is sent until "Save months".
+ * Values are shown in the metric's unit; a row's unit picker converts what you type (1 MWh = 1000 kWh).
+ */
+function MonthlySheet({
+  companyId,
+  sheet,
+  canEdit,
+  state,
+  setState,
+}: {
+  companyId: number;
+  sheet: Monthly;
+  canEdit: boolean;
+  state: ActionState;
+  setState: (s: ActionState) => void;
 }) {
   const [grid, setGrid] = useState<Grid>(() => initialGrid(sheet));
   const [unitOf, setUnitOf] = useState<Record<string, string>>(() =>
     Object.fromEntries(sheet.metrics.map((m) => [m.metric_code, m.unit])),
   );
-  const [state, setState] = useState<ActionState>(null);
   const [pending, start] = useTransition();
   const original = initialGrid(sheet);
 

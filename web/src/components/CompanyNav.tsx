@@ -7,11 +7,11 @@ import { activeOf, visibleNav } from "@/lib/navigation";
 import type { Role } from "@/lib/schemas";
 
 /** Two rows: the jobs (Home, Collect, Review, Insights, Act, Report, Settings), then the pages of the open job. */
-export function CompanyNav({ modules, role }: { modules: string[]; role: Role | null }) {
+export function CompanyNav({ modules, role, simple = false }: { modules: string[]; role: Role | null; simple?: boolean }) {
   const { id } = useParams<{ id: string }>();
   const pathname = usePathname();
   const base = `/companies/${id}`;
-  const groups = visibleNav(modules, role);
+  const groups = visibleNav(modules, role, simple);
   const active = activeOf(pathname, base);
   const open = groups.find((g) => g.key === active.group);
   const pill = (on: boolean) =>
@@ -32,6 +32,17 @@ export function CompanyNav({ modules, role }: { modules: string[]; role: Role | 
             </Link>
           </li>
         ))}
+        {simple && (
+          <li className="ml-auto">
+            <Link
+              href={`${base}/setup`}
+              className="block px-3 py-2 text-sm whitespace-nowrap text-emerald-700 hover:underline"
+              title="Simple mode is on. Switch it off in Company setup to see Insights and Act."
+            >
+              + More features
+            </Link>
+          </li>
+        )}
       </ul>
       {open && open.key !== "home" && (
         <ul aria-label={`${open.label} pages`} className="mt-2 flex flex-wrap gap-2">

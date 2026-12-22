@@ -5,7 +5,7 @@
 import { ROLE_RANK as RANK } from "./roles";
 import type { Role } from "./schemas";
 
-export type NavItem = { href: string; label: string; module?: string; minRole?: Role };
+export type NavItem = { href: string; label: string; module?: string; minRole?: Role; advanced?: boolean };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
@@ -18,7 +18,7 @@ export const NAV: NavGroup[] = [
       { href: "/data", label: "Data entry" },
       { href: "/monthly", label: "Monthly data" },
       { href: "/assistant", label: "Read bills & ask AI", minRole: "data_entry" },
-      { href: "/suppliers", label: "Suppliers", module: "suppliers" },
+      { href: "/suppliers", label: "Suppliers", module: "suppliers", advanced: true },
     ],
   },
   {
@@ -27,7 +27,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/approvals", label: "Approvals" },
       { href: "/evidence", label: "Evidence" },
-      { href: "/audit", label: "Audit trail" },
+      { href: "/audit", label: "Audit trail", advanced: true },
     ],
   },
   {
@@ -67,15 +67,23 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-/** The menu for this person: modules switched off and pages above their role are left out. */
-export function visibleNav(modules: string[], role: Role | null): NavGroup[] {
+/** Groups hidden in simple mode: a first-time company sees only Collect, Review and Report. */
+export const ADVANCED_GROUPS = ["insights", "act"];
+
+/** The menu for this person: modules switched off, pages above their role and (in simple mode) advanced pages are left out. */
+export function visibleNav(modules: string[], role: Role | null, simple = false): NavGroup[] {
   const rank = role ? RANK[role] : 0;
-  return NAV.map((g) => ({
-    ...g,
-    items: g.items.filter(
-      (i) => (!i.module || modules.includes(i.module)) && (!i.minRole || rank >= RANK[i.minRole]),
-    ),
-  })).filter((g) => g.items.length > 0);
+  return NAV.filter((g) => !(simple && ADVANCED_GROUPS.includes(g.key)))
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (i) =>
+          (!i.module || modules.includes(i.module)) &&
+          (!i.minRole || rank >= RANK[i.minRole]) &&
+          !(simple && i.advanced),
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
 }
 
 /** Which group and item a path belongs to (e.g. "/companies/3/evidence" -> review). */

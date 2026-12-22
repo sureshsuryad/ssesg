@@ -19,6 +19,7 @@ export async function saveProfile(_: ActionState, form: FormData): Promise<Actio
       base_year: raw.base_year ? raw.base_year : null,
       boundary: raw.boundary,
       modules: form.getAll("modules"),
+      simple: form.get("simple") === "on",
     });
     await api.saveProfile(companyId, body);
     refresh();

@@ -63,3 +63,18 @@ def test_home_for_each_person(client, company, team):
     r = client.put(f"/companies/{company}/values", headers=auditor,
                    json={"fy": FY, "values": [{"metric_code": "E_DIESEL_L", "value": 1}]})
     assert r.status_code == 403
+
+
+def test_simple_mode_is_the_default_and_can_be_switched_off(client, company):
+    url = f"/companies/{company}/profile"
+    assert client.get(url).json()["simple"] is True
+    body = {"country": "IN", "currency": "INR", "reporting_period": "apr_mar", "boundary": "operational_control",
+            "modules": ["scope3", "act"], "simple": False}
+    saved = client.put(url, json=body).json()
+    assert saved["simple"] is False and saved["modules"] == ["scope3", "act"]
+    assert client.put(url, json={**body, "simple": True}).json()["simple"] is True
+
+
+def test_home_counts_for_the_welcome_guide(client, company):
+    start = client.get(f"/companies/{company}/home", params={"fy": "FY2025-26"}).json()["start"]
+    assert start["sites"] == 1 and start["members"] >= 2 and start["values"] > 0 and start["sent"] == 0

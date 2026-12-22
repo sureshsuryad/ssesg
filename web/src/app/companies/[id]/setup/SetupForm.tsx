@@ -50,6 +50,17 @@ export function SetupForm({ companyId, profile, years }: { companyId: number; pr
           ))}
         </Select>
       </Field>
+      <label className="flex items-start gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm">
+        <input type="checkbox" name="simple" defaultChecked={profile.simple} className="mt-1" />
+        <span>
+          <span className="font-medium text-gray-900">Simple mode</span>
+          <span className="block text-xs text-gray-600">
+            The menu shows only Collect, Review and Report: what you need for a first BRSR. Untick it to see
+            Insights (Scope 3, materiality, product footprints) and Act (targets, projects, scenarios). No data is
+            deleted either way.
+          </span>
+        </span>
+      </label>
       <fieldset className="min-w-0">
         <legend className="text-sm font-medium text-gray-800">Modules you use</legend>
         <p className="text-xs text-gray-600">Switched-off modules are hidden from the menu. No data is deleted.</p>

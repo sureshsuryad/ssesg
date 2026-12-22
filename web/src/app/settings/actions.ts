@@ -220,3 +220,15 @@ export async function deleteScope3Factor(_: ActionState, form: FormData): Promis
     return actionError(e);
   }
 }
+
+export async function applyFactorPack(_: ActionState, form: FormData): Promise<ActionState> {
+  try {
+    const pack = z.string().min(1).parse(form.get("pack"));
+    const r = await api.applyFactorPack(pack, form.get("overwrite") === "on");
+    refresh();
+    const kept = r.kept_yours.length ? ` Kept ${r.kept_yours.length} value(s) you had already entered.` : "";
+    return { ok: true, message: `Loaded ${r.applied.length} official factor(s) with their sources.${kept}` };
+  } catch (e) {
+    return actionError(e);
+  }
+}

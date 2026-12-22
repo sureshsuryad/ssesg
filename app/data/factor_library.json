@@ -1,0 +1,29 @@
+{
+ "_note": "Published reference values that a platform admin can load into Settings in one step. They are never used directly: calculations read only what is stored in Settings, with the source and year shown here. Each value is kg CO2e per unit of the metric. Fuel values are CO2 from combustion only (IPCC 2006 defaults); CH4 and N2O add well under 1%.",
+ "packs": {
+  "india": {
+   "label": "India: CEA grid factor + IPCC 2006 fuel defaults",
+   "factors": [
+    {"metric_code": "E_ELEC_GRID_KWH", "value": 0.675, "year": 2026,
+     "source": "CEA CO2 Baseline Database for the Indian Power Sector, Version 22.0: weighted average grid emission factor FY2025-26, 0.675 tCO2/MWh",
+     "how": "0.675 tCO2/MWh = 0.675 kg CO2 per kWh. Earlier years: FY2024-25 0.710, FY2023-24 0.727 (CEA)."},
+    {"metric_code": "E_ELEC_RE_KWH", "value": 0.0, "year": 2015,
+     "source": "GHG Protocol Scope 2 Guidance (2015), market-based method: renewable electricity backed by certificates or a direct contract",
+     "how": "Zero only when you hold RECs/I-RECs, a green tariff or a PPA for this electricity; otherwise report it as grid electricity."},
+    {"metric_code": "E_DIESEL_L", "value": 2.677, "year": 2006,
+     "source": "IPCC 2006 Guidelines Vol. 2: gas/diesel oil 74,100 kg CO2/TJ (Table 2.2) x NCV 43.0 TJ/Gg (Table 1.2) x density 0.84 kg/litre (mid-point of BIS IS 1460, 820-860 kg/m3)",
+     "how": "74,100 x 43.0 / 1,000,000 = 3.186 kg CO2 per kg; x 0.84 kg per litre = 2.677."},
+    {"metric_code": "E_PETROL_L", "value": 2.287, "year": 2006,
+     "source": "IPCC 2006 Guidelines Vol. 2: motor gasoline 69,300 kg CO2/TJ (Table 2.2) x NCV 44.3 TJ/Gg (Table 1.2) x density 0.745 kg/litre (mid-point of BIS IS 2796, 720-775 kg/m3)",
+     "how": "69,300 x 44.3 / 1,000,000 = 3.070 kg CO2 per kg; x 0.745 kg per litre = 2.287."},
+    {"metric_code": "E_LPG_KG", "value": 2.985, "year": 2006,
+     "source": "IPCC 2006 Guidelines Vol. 2: liquefied petroleum gases 63,100 kg CO2/TJ (Table 2.2) x NCV 47.3 TJ/Gg (Table 1.2)",
+     "how": "63,100 x 47.3 / 1,000,000 = 2.985 kg CO2 per kg."}
+   ],
+   "not_included": [
+    {"metric_code": "E_NG_M3", "why": "Gas sold per cubic metre varies in calorific value by supplier. Use the GCV on your gas bill: kg CO2 per m3 = 56.1 kg/GJ (IPCC) x GJ per m3."},
+    {"metric_code": "E_COAL_T", "why": "Indian coal grades differ widely in calorific value. Use your supplier's GCV or NCV: kg CO2 per tonne = carbon factor (IPCC) x TJ per tonne."}
+   ]
+  }
+ }
+}

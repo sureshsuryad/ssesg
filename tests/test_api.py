@@ -161,3 +161,21 @@ def test_audit_detects_tampering(company, configured):
     db.close()
     result = configured.get("/audit/verify").json()
     assert result["valid"] is False and result["broken_at_id"] == 3
+
+
+def test_factor_library_loads_published_factors_with_sources(client):
+    lib = client.get("/settings/factor-library").json()["packs"]["india"]
+    grid = next(f for f in lib["factors"] if f["metric_code"] == "E_ELEC_GRID_KWH")
+    assert grid["value"] == 0.675 and "CEA" in grid["source"] and grid["in_settings"] is None
+    assert {n["metric_code"] for n in lib["not_included"]} == {"E_NG_M3", "E_COAL_T"}
+    client.put("/settings/emission-factors", json=[{"metric_code": "E_DIESEL_L", "value": 2.7, "source": "my supplier", "year": 2026}])
+    r = client.post("/settings/factor-library/india/apply", json={}).json()
+    assert r["kept_yours"] == ["E_DIESEL_L"] and "E_ELEC_GRID_KWH" in r["applied"]
+    assert r["emission_factors"]["E_DIESEL_L"]["value"] == 2.7
+    assert r["emission_factors"]["E_ELEC_GRID_KWH"]["source"].startswith("CEA CO2 Baseline Database")
+    r = client.post("/settings/factor-library/india/apply", json={"overwrite": True}).json()
+    assert r["emission_factors"]["E_DIESEL_L"]["value"] == 2.677
+    assert client.post("/settings/factor-library/nowhere/apply", json={}).status_code == 404
+    other = client.post("/auth/register", json={"name": "Neha", "email": "n@x.test", "password": "n-pass-1234"}).json()
+    assert client.post("/settings/factor-library/india/apply", json={},
+                       headers={"Authorization": f"Bearer {other['access_token']}"}).status_code == 403

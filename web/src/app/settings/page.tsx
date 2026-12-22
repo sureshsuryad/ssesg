@@ -4,6 +4,8 @@ import { Suspense } from "react";
 
 import { ApiProblem } from "@/components/ApiProblem";
 import { Card } from "@/components/Card";
+
+import { FactorPack } from "./FactorPack";
 import { api } from "@/lib/api";
 import { fetchOr } from "@/lib/companyContext";
 import { PILLAR_NAMES, formatFactor, formatNumber } from "@/lib/format";
@@ -25,10 +27,10 @@ const pick = (v: string | string[] | undefined) => (typeof v === "string" ? v.tr
 async function Content({ searchParams }: Pick<PageProps<"/settings">, "searchParams">) {
   if (!(await getToken())) redirect("/login?next=/settings");
   const loaded = await fetchOr(() =>
-    Promise.all([api.me(), api.settings(), api.kpis(), api.factorMetrics(), api.setupStatus(), api.settingsAudit(20)]),
+    Promise.all([api.me(), api.settings(), api.kpis(), api.factorMetrics(), api.setupStatus(), api.settingsAudit(20), api.factorLibrary()]),
   );
   if ("problem" in loaded) return <ApiProblem message={loaded.problem} />;
-  const [me, settings, kpis, factorMetrics, status, history] = loaded.data;
+  const [me, settings, kpis, factorMetrics, status, history, library] = loaded.data;
   const sp = await searchParams;
   const editSector = pick(sp.sector);
   const editScenario = pick(sp.scenario);
@@ -70,6 +72,15 @@ async function Content({ searchParams }: Pick<PageProps<"/settings">, "searchPar
       </nav>
 
       <div className="mt-8 space-y-8">
+        {Object.entries(library.packs).map(([key, pack]) => (
+          <Card key={key} title={`Quick start: ${pack.label}`}>
+            <p className="mb-3 text-sm text-gray-600">
+              Load the official published factors in one step. Each value is saved with its source and year, and you
+              can change any of them below afterwards.
+            </p>
+            <FactorPack packKey={key} pack={pack} canEdit={canEdit} />
+          </Card>
+        ))}
         <Card title="1. Emission factors (kg CO2e per unit)">
           <p className="text-sm text-gray-600">
             Usual sources: the CEA CO2 Baseline Database for grid electricity, and the India GHG Program or IPCC for

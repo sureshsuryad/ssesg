@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.deps import company_role, get_company, require_user, role_of
-from app.models import Company, CompanyProfile, Membership, MetricValue, Site, User
+from app.models import Company, CompanyProfile, Membership, MetricValue, MonthlyValue, Site, User
 from app.reference import metrics
 from app.schemas import FY_PATTERN
 from app.services import aggregate, audit, context, journey, provenance
@@ -27,15 +27,22 @@ class ProfileIn(BaseModel):
     base_year: str | None = Field(default=None, pattern=FY_PATTERN)
     boundary: str = Field(default="operational_control", pattern=r"^(operational_control|financial_control|equity_share)$")
     modules: list[str] = Field(default_factory=lambda: list(MODULES))
+    # Simple mode shows only Collect, Review and Report in the menu. Stored as "simple" in the modules list
+    # (no new column needed); new companies start in simple mode.
+    simple: bool = True
 
 
 def profile_of(db: Session, company_id: int) -> dict:
     p = db.scalars(select(CompanyProfile).where(CompanyProfile.company_id == company_id)).first()
-    if p is None:  # a company created before profiles existed: everything on, setup not finished
+    if p is None:  # a new company: everything on, simple menu, setup not finished
         return {**ProfileIn().model_dump(), "setup_done": False}
     return {"country": p.country, "currency": p.currency, "reporting_period": p.reporting_period,
             "base_year": p.base_year, "boundary": p.boundary,
-            "modules": [m for m in p.modules if m in MODULES], "setup_done": p.setup_done}
+            "modules": [m for m in p.modules if m in MODULES], "simple": SIMPLE in p.modules,
+            "setup_done": p.setup_done}
+
+
+SIMPLE = "simple"
 
 
 @router.get("/profile")
@@ -56,7 +63,10 @@ def save_profile(body: ProfileIn, company: Company = Depends(company_role("admin
     if p is None:
         p = CompanyProfile(company_id=company.id)
         db.add(p)
-    for k, v in body.model_dump().items():
+    data = body.model_dump()
+    simple = data.pop("simple")
+    data["modules"] = data["modules"] + ([SIMPLE] if simple else [])
+    for k, v in data.items():
         setattr(p, k, v)
     p.setup_done = True
     p.updated_by = user.email
@@ -107,4 +117,10 @@ def journey_for(db: Session, company: Company, fy: str, email: str, role: str) -
                 "quality_errors": ctx["quality"]["errors"], "evidence_pct": ev["evidence_coverage_pct"]},
         report={"brsr_core_pct": core, "ready_to_report": ctx["quality"]["ready_to_report"] and bool(rows)},
     ) | {"profile": profile_of(db, company.id),
+         "start": {"profile_done": profile_of(db, company.id)["setup_done"],
+                   "sites": db.scalar(select(func.count()).select_from(Site).where(Site.company_id == company.id)) or 0,
+                   "members": db.scalar(select(func.count()).select_from(Membership)
+                                        .where(Membership.company_id == company.id)) or 0,
+                   "values": len(rows) + (db.scalar(select(func.count()).select_from(MonthlyValue).where(
+                       MonthlyValue.company_id == company.id, MonthlyValue.fy == fy)) or 0), "sent": sum(r.status in ("submitted", "approved") for r in rows)},
          "required_missing": len([1 for c, m in catalogue.items() if m.get("required") and c not in filled_codes])}

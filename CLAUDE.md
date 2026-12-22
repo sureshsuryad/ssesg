@@ -14,6 +14,10 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
   with source and year.
 - Never guess. If a value is missing, return a message naming it and where to enter it; mark results incomplete.
 - app/data holds STRUCTURE only (metrics.json, kpis.json, scope3_categories.json). No numbers used in calculations.
+  One exception, by the owner's decision: factor_library.json holds PUBLISHED factors (CEA grid factor, IPCC 2006
+  fuel defaults) with full citation and working. They are never read by calculations; the platform admin copies
+  them into Settings with POST /settings/factor-library/{pack}/apply (audited; values already entered are kept
+  unless overwrite). Only values with an exact, checkable source go in the pack.
 - Scope 3 factors live in the Setting table ("scope3_factors"); Scope 3 is reported separately from Scope 1+2,
   and a category with no lines is "not reported", never zero.
 - Test inputs live only in tests/conftest.py and go in through the API.
@@ -27,7 +31,9 @@ supplier portal, Scope 3 (15 categories, three methods), approvals and a hash-ch
   Import spreadsheets and last year's documents are not evidence for this year's numbers.
 - Menu and Home follow docs/IA.md: five jobs (Collect, Review, Insights, Act, Report) plus Home and Settings;
   company settings (country, currency, reporting year, base year, boundary, modules) live in company_profiles.
-  Roles: auditor and viewer read only; data_entry < approver < admin.
+  Roles: auditor and viewer read only; data_entry < approver < admin. New companies start in Simple mode
+  ("simple" stored in company_profiles.modules): the menu shows only Collect, Review and Report. Home shows a
+  welcome checklist that ticks itself from real records (home.start).
 - Monthly data is a worksheet: months are added up into the yearly draft (entry_method "monthly") only when all
   12 are present. Unit conversion uses exact definitions only (services/units.py); heat contents or densities are
   reference values for Settings.

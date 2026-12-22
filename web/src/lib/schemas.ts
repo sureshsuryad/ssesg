@@ -597,6 +597,7 @@ export const profileSchema = z.object({
   base_year: z.string().nullable(),
   boundary: z.enum(["operational_control", "financial_control", "equity_share"]),
   modules: z.array(z.string()),
+  simple: z.boolean().default(false),
   setup_done: z.boolean(),
   available_modules: z.record(z.string(), z.string()).optional(),
 });
@@ -609,6 +610,7 @@ export const profileInputSchema = z.object({
   base_year: fySchema.nullable(),
   boundary: z.enum(["operational_control", "financial_control", "equity_share"]),
   modules: z.array(z.enum(MODULE_KEYS)),
+  simple: z.boolean(),
 });
 export type ProfileInput = z.infer<typeof profileInputSchema>;
 
@@ -622,6 +624,15 @@ export const homeSchema = z.object({
   waiting: z.array(z.object({ key: z.string(), count: z.number().int(), label: z.string() })),
   evidence_pct: z.number().nullable(),
   profile: profileSchema,
+  start: z
+    .object({
+      profile_done: z.boolean(),
+      sites: z.number().int(),
+      members: z.number().int(),
+      values: z.number().int(),
+      sent: z.number().int(),
+    })
+    .optional(),
 });
 export type Home = z.infer<typeof homeSchema>;
 
@@ -1003,3 +1014,28 @@ export type ClientInput = {
   contact_password?: string;
   contact_role?: Role;
 };
+
+/** Published factor packs that the platform admin can load into Settings in one step. */
+export const factorLibrarySchema = z.object({
+  note: z.string(),
+  packs: z.record(
+    z.string(),
+    z.object({
+      label: z.string(),
+      factors: z.array(
+        z.object({
+          metric_code: z.string(),
+          label: z.string(),
+          unit: z.string(),
+          value: z.number(),
+          year: z.number().int(),
+          source: z.string(),
+          how: z.string(),
+          in_settings: z.object({ value: z.number(), source: z.string() }).passthrough().nullable(),
+        }),
+      ),
+      not_included: z.array(z.object({ metric_code: z.string(), label: z.string(), why: z.string() })),
+    }),
+  ),
+});
+export type FactorLibrary = z.infer<typeof factorLibrarySchema>;

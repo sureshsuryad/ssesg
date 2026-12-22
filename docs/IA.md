@@ -59,3 +59,12 @@ auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · 
 - Board: clients most urgent first, health against the deadline (At risk / Watch / On track / Ready), the four steps,
   required values missing, approvals waiting, overdue tasks and evidence %, with links to Review, Data tasks, BRSR, Team.
 - Consultants approve in every client without separate invitations; the four-eyes rule still applies.
+
+## Simple by default (Part 7)
+- Simple mode (default for new companies): Home, Collect, Review, Report, Settings. "+ More features" leads to
+  Company setup, where unticking Simple mode shows Insights and Act.
+- Welcome guide on Home: tell us how you report, add sites, enter first numbers, send for approval, invite an
+  approver. Each step ticks itself; "Hide this guide" is remembered per browser.
+- Settings > Quick start: load India's official factors (CEA v22.0 grid 0.675; IPCC 2006 diesel, petrol, LPG;
+  renewable 0 under the market-based method) in one click, with sources. Natural gas and coal need the supplier's
+  calorific value, so they are explained, not filled.

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import require_platform_admin
 from app.models import Setting, User
-from app.reference import factor_metrics, kpis
+from app.reference import factor_library, factor_metrics, kpis
 from app.services import audit
 
 router = APIRouter(prefix="/settings", tags=["0. Settings (your reference values)"])
@@ -148,6 +148,43 @@ def set_emission_factors(body: list[FactorIn], db: Session = Depends(get_db), us
     row.updated_by = user.email
     db.commit()
     return value
+
+
+@router.get("/factor-library")
+def get_factor_library(db: Session = Depends(get_db)):
+    """Published factor packs (e.g. India: CEA + IPCC) with their sources, and which are already in Settings."""
+    lib = factor_library()
+    current = _load(db, "emission_factors").value or {}
+    allowed = factor_metrics()
+    packs = {}
+    for key, pack in lib["packs"].items():
+        packs[key] = {"label": pack["label"],
+                      "factors": [{**f, "label": allowed[f["metric_code"]]["label"],
+                                   "unit": f"kgCO2e/{allowed[f['metric_code']]['unit']}",
+                                   "in_settings": current.get(f["metric_code"])} for f in pack["factors"]],
+                      "not_included": [{**n, "label": allowed[n["metric_code"]]["label"]} for n in pack["not_included"]]}
+    return {"note": lib["_note"], "packs": packs}
+
+
+class ApplyPackIn(BaseModel):
+    overwrite: bool = False
+
+
+@router.post("/factor-library/{pack}/apply")
+def apply_factor_pack(pack: str, body: ApplyPackIn, db: Session = Depends(get_db),
+                      user: User = Depends(require_platform_admin)):
+    """Copy a published pack into Settings in one step, with each value's source and year. Values you already
+    entered are kept unless overwrite is true. Every change is in the audit trail."""
+    lib = factor_library()["packs"]
+    if pack not in lib:
+        raise HTTPException(404, f"No factor pack '{pack}'. Choose from {', '.join(lib)}")
+    row = _load(db, "emission_factors")
+    current = row.value or {}
+    todo = [FactorIn(metric_code=f["metric_code"], value=f["value"], source=f["source"], year=f["year"])
+            for f in lib[pack]["factors"] if body.overwrite or f["metric_code"] not in current]
+    skipped = [f["metric_code"] for f in lib[pack]["factors"] if not body.overwrite and f["metric_code"] in current]
+    value = set_emission_factors(todo, db, user) if todo else current
+    return {"applied": [f.metric_code for f in todo], "kept_yours": skipped, "emission_factors": value}
 
 
 @router.delete("/emission-factors/{metric_code}")

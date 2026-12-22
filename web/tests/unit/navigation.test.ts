@@ -39,7 +39,7 @@ describe("setup and home shapes", () => {
   it("checks setup input", () => {
     const ok = profileInputSchema.safeParse({
       country: "IN", currency: "INR", reporting_period: "apr_mar", base_year: null,
-      boundary: "operational_control", modules: ["scope3"],
+      boundary: "operational_control", modules: ["scope3"], simple: true,
     });
     expect(ok.success).toBe(true);
     const bad = profileInputSchema.safeParse({
@@ -60,5 +60,19 @@ describe("setup and home shapes", () => {
                  boundary: "operational_control", modules: [], setup_done: false },
     });
     expect(parsed.next.key).toBe("dashboard");
+  });
+});
+
+describe("simple mode", () => {
+  it("shows only Home, Collect, Review, Report and Settings", () => {
+    const groups = visibleNav(["scope3", "suppliers", "act", "ai"], "admin", true);
+    expect(groups.map((g) => g.key)).toEqual(["home", "collect", "review", "report", "settings"]);
+    const labels = groups.flatMap((g) => g.items.map((i) => i.label));
+    expect(labels).not.toContain("Suppliers");
+    expect(labels).not.toContain("Audit trail");
+    expect(labels).toContain("Approvals");
+  });
+  it("shows everything when switched off", () => {
+    expect(visibleNav(["scope3", "act"], "admin", false).map((g) => g.key)).toContain("insights");
   });
 });

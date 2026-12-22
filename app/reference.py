@@ -25,6 +25,11 @@ def brsr_structure() -> dict:
 
 
 @lru_cache
+def factor_library() -> dict:
+    return json.loads((DATA_DIR / "factor_library.json").read_text())
+
+
+@lru_cache
 def sdg_map() -> dict:
     return json.loads((DATA_DIR / "sdg_map.json").read_text())
 

@@ -30,6 +30,7 @@ import {
   myRoleSchema,
   profileSchema,
   homeSchema,
+  factorLibrarySchema,
   myFirmSchema,
   portfolioSchema,
   type ClientInput,
@@ -239,6 +240,10 @@ export const api = {
   register: (name: string, email: string, password: string) =>
     call("POST", "/auth/register", sessionSchema, { name, email, password }),
   me: () => get("/auth/me", userSchema),
+  factorLibrary: () => get("/settings/factor-library", factorLibrarySchema),
+  applyFactorPack: (pack: string, overwrite: boolean) =>
+    call("POST", `/settings/factor-library/${pack}/apply`,
+      z.object({ applied: z.array(z.string()), kept_yours: z.array(z.string()) }), { overwrite }),
   myFirm: () => get("/firms/mine", myFirmSchema),
   createFirm: (name: string) => call("POST", "/firms", myFirmSchema, { name }),
   addFirmMember: (firmId: number, body: { email: string; role: FirmRole; name?: string; password?: string }) =>

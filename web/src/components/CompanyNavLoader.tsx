@@ -10,5 +10,7 @@ export async function CompanyNavLoader({ params }: { params: Promise<{ id: strin
     api.profile(id).catch(() => null),
     api.myRole(id).catch(() => null),
   ]);
-  return <CompanyNav modules={profile?.modules ?? [...MODULE_KEYS]} role={access?.role ?? null} />;
+  return (
+    <CompanyNav modules={profile?.modules ?? [...MODULE_KEYS]} role={access?.role ?? null} simple={profile?.simple ?? false} />
+  );
 }

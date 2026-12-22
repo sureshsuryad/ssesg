@@ -66,12 +66,20 @@ test("home: one next step, setup and the five-job menu", async ({ page }) => {
   await expect(page.getByTestId("next-step")).toHaveText("Finish setting up your company");
   await expect(page.getByTestId("step-collect")).toContainText("metrics filled");
   const menu = page.getByRole("navigation", { name: "Company sections" });
-  for (const job of ["Home", "Collect", "Review", "Insights", "Act", "Report", "Settings"]) {
+  // a new company starts in simple mode, with a welcome guide
+  for (const job of ["Home", "Collect", "Review", "Report", "Settings"]) {
     await expect(menu.getByRole("link", { name: job, exact: true })).toBeVisible();
   }
+  await expect(menu.getByRole("link", { name: "Insights", exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("link", { name: "+ More features" })).toBeVisible();
+  const guide = page.getByTestId("welcome-guide");
+  await expect(guide).toContainText("Welcome! Your first report in 5 steps");
+  await expect(page.getByTestId("guide-data")).toContainText("(done)");
+  await expect(page.getByTestId("guide-setup")).toContainText("(to do)");
 
   await page.getByRole("link", { name: "Finish setup" }).click();
   await expect(page.getByRole("heading", { name: "Company setup", level: 1 })).toBeVisible();
+  await page.getByLabel("Simple mode").uncheck();
   await page.getByLabel("Supplier questionnaires").uncheck();
   await page.getByRole("button", { name: "Save setup" }).click();
   await expect(page.getByText(/Saved. Your menu and Home/)).toBeVisible();
@@ -86,6 +94,12 @@ test("home: one next step, setup and the five-job menu", async ({ page }) => {
   await expect(page.getByText(/Saved. Your menu and Home/)).toBeVisible();
   await page.goto(`${companyUrl}?fy=FY2025-26`);
   await expect(page.getByTestId("next-step")).toHaveText("Add your sites");
+  for (const job of ["Insights", "Act"]) {
+    await expect(menu.getByRole("link", { name: job, exact: true })).toBeVisible();
+  }
+  await expect(page.getByTestId("guide-setup")).toContainText("(done)");
+  await page.getByRole("button", { name: "Hide this guide" }).click();
+  await expect(guide).toHaveCount(0);
 });
 
 test("before Settings: nothing is guessed, and each page says what is missing", async ({ page }) => {
