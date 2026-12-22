@@ -20,6 +20,11 @@ def metrics() -> dict[str, dict]:
 
 
 @lru_cache
+def brsr_structure() -> dict:
+    return json.loads((DATA_DIR / "brsr_questions.json").read_text())
+
+
+@lru_cache
 def kpis() -> dict[str, dict]:
     return json.loads((DATA_DIR / "kpis.json").read_text())["kpis"]
 

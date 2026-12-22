@@ -435,6 +435,34 @@ test("Scope 3: factors from Settings, three methods, a supplier's answer and fou
   await expect(page.getByTestId("dashboard-scope3")).toHaveText("40.0 t");
 });
 
+test("BRSR workbook: numbers from data, a written answer approved by a second person, assurance pack", async ({ page }) => {
+  await signIn(page, maker.email, maker.password);
+  await page.goto(`${companyUrl}/brsr?fy=FY2025-26`);
+  await expect(page.getByRole("heading", { name: "BRSR workbook", level: 1 })).toBeVisible();
+  const energy = page.getByTestId("brsr-C6_ENERGY");
+  await expect(energy).toContainText("BRSR Core 3");
+  await expect(energy).toContainText("Draft"); // petrol and LPG were imported as drafts earlier
+  await expect(energy).toContainText("5,00,000.00 kWh");
+
+  const q = page.getByTestId("brsr-C4_STAKEHOLDERS");
+  await q.getByLabel("Answer: P4 · Stakeholder groups").fill("Employees, suppliers and investors, every quarter.");
+  await q.getByRole("button", { name: "Save draft" }).click();
+  await expect(q.getByText("Draft", { exact: true })).toBeVisible();
+  await q.getByRole("button", { name: "Send for approval" }).click();
+  await expect(q.getByText("Waiting for approval")).toBeVisible();
+
+  const pack = await page.request.get(`${companyUrl}/assurance-pack?fy=FY2025-26`);
+  expect(pack.status()).toBe(200);
+  expect(pack.headers()["content-type"]).toContain("zip");
+
+  await signIn(page, checker.email, checker.password);
+  await page.goto(`${companyUrl}/brsr?fy=FY2025-26`);
+  const q2 = page.getByTestId("brsr-C4_STAKEHOLDERS");
+  await q2.getByRole("button", { name: "Approve" }).click();
+  await expect(q2.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(q2).toContainText("Employees, suppliers and investors");
+});
+
 test("data owners, my tasks and monthly data added up to the year", async ({ page }) => {
   await signIn(page, maker.email, maker.password);
   await page.goto(`${companyUrl}/tasks?fy=FY2025-26`);

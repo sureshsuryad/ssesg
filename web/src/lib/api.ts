@@ -30,6 +30,9 @@ import {
   myRoleSchema,
   profileSchema,
   homeSchema,
+  brsrSchema,
+  brsrAnswerOutSchema,
+  brsrCopySchema,
   monthlySchema,
   rollupResultSchema,
   ownersSchema,
@@ -244,6 +247,12 @@ export const api = {
   removeOwner: (id: number, ownerId: number) => call("DELETE", `${c(id)}/owners/${ownerId}`, z.unknown()),
   tasks: (id: number, fy: string, mine: boolean) =>
     get(`${c(id)}/tasks?fy=${encodeURIComponent(fy)}&mine=${mine}`, tasksSchema),
+  brsr: (id: number, fy: string) => get(`${c(id)}/brsr?fy=${encodeURIComponent(fy)}`, brsrSchema),
+  saveBrsrAnswer: (id: number, qid: string, body: { fy: string; text: string; owner_email?: string | null }) =>
+    call("PUT", `${c(id)}/brsr/${encodeURIComponent(qid)}`, brsrAnswerOutSchema, body),
+  brsrAction: (id: number, action: "submit" | "approve" | "reject", body: { fy: string; question_ids: string[]; comment?: string }) =>
+    call("POST", `${c(id)}/brsr/answers/${action}`, z.array(brsrAnswerOutSchema), body),
+  copyBrsr: (id: number, fy: string) => call("POST", `${c(id)}/brsr/copy-previous`, brsrCopySchema, { fy }),
   home: (id: number, fy: string) => get(`${c(id)}/home?fy=${encodeURIComponent(fy)}`, homeSchema),
   sites: (id: number) => get(`${c(id)}/sites`, sitesSchema),
   addSite: (id: number, body: SiteInput) => call("POST", `${c(id)}/sites`, siteSchema, body),

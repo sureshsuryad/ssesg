@@ -154,6 +154,22 @@ class DataOwner(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class BrsrAnswer(Base):
+    """A written BRSR answer for one year, with an owner and the same draft -> submitted -> approved flow."""
+    __tablename__ = "brsr_answers"
+    __table_args__ = (UniqueConstraint("company_id", "fy", "question_id", name="uq_brsr_answer"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    company_id: Mapped[int] = mapped_column(ForeignKey("companies.id"), index=True)
+    fy: Mapped[str] = mapped_column(String(10))
+    question_id: Mapped[str] = mapped_column(String(40))
+    text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="draft")
+    owner_user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    copied_from: Mapped[str | None] = mapped_column(String(10), nullable=True)  # FY the text was copied from
+    updated_by: Mapped[str] = mapped_column(String(200), default="system")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class Supplier(Base):
     __tablename__ = "suppliers"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

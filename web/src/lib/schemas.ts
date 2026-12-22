@@ -706,3 +706,59 @@ export type Tasks = z.infer<typeof tasksSchema>;
 
 /** Which unit a monthly metric is entered in: only exact definitions (1 MWh = 1000 kWh). */
 export const MONTHLY_UNITS = ["kWh", "litre", "kg", "m3", "tonne", "kL", "INR"] as const;
+
+/** BRSR workbook (GET /companies/{id}/brsr). */
+export const BRSR_STATES = ["missing", "draft", "submitted", "approved", "rejected"] as const;
+const brsrValueSchema = z.object({
+  metric_code: z.string().optional(),
+  label: z.string(),
+  unit: z.string(),
+  value: z.number().nullable(),
+  status: z.string().nullable().optional(),
+});
+const brsrAnswerSchema = z.object({
+  id: z.number().int(),
+  text: z.string(),
+  status: z.enum(["draft", "submitted", "approved", "rejected"]),
+  owner: z.string().nullable(),
+  copied_from: z.string().nullable(),
+  updated_by: z.string(),
+});
+export const brsrQuestionSchema = z.object({
+  id: z.string(),
+  section: z.string(),
+  principle: z.number().int().nullable(),
+  indicator: z.string().nullable(),
+  ref: z.string(),
+  text: z.string(),
+  kind: z.enum(["metric", "emissions", "scope3", "text"]),
+  core: z.number().int().nullable(),
+  voluntary: z.boolean(),
+  state: z.enum(BRSR_STATES),
+  source: z.string(),
+  values: z.array(brsrValueSchema).optional(),
+  answer: brsrAnswerSchema.nullable().optional(),
+  message: z.string().optional(),
+});
+export type BrsrQuestion = z.infer<typeof brsrQuestionSchema>;
+export const brsrSchema = z.object({
+  fy: z.string(),
+  sections: z.array(
+    z.object({
+      key: z.string(),
+      title: z.string(),
+      questions: z.array(brsrQuestionSchema),
+      answered: z.number().int(),
+      approved: z.number().int(),
+    }),
+  ),
+  principles: z.record(z.string(), z.string()),
+  counts: z.record(z.string(), z.number().int()),
+  total: z.number().int(),
+  answered_pct: z.number(),
+  approved_pct: z.number(),
+  core: z.array(z.object({ key: z.string(), attribute: z.string(), questions: z.number().int(), approved: z.number().int() })),
+});
+export type Brsr = z.infer<typeof brsrSchema>;
+export const brsrAnswerOutSchema = brsrAnswerSchema;
+export const brsrCopySchema = z.object({ copied: z.array(z.string()), message: z.string() });

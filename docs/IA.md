@@ -13,7 +13,7 @@
 
 ## Menu (web/src/lib/navigation.ts)
 Home · Collect (My tasks, Data entry, Monthly data, Read bills & ask AI, Suppliers) · Review (Approvals, Evidence, Audit trail) ·
-Insights (Scope 3) · Act (Scenarios & targets) · Report (Reports) · Settings (Company setup, Sites, Team).
+Insights (Scope 3) · Act (Scenarios & targets) · Report (BRSR workbook, Downloads) · Settings (Company setup, Sites, Team).
 Pages of a switched-off module and pages above the person's role are hidden (the address still works).
 
 ## Home (GET /companies/{id}/home, app/services/journey.py)
@@ -31,3 +31,11 @@ auditor (reads like a viewer, labelled for assurance / BRSR Core assessment) · 
   Reminders are in-app only (no e-mail yet).
 - Monthly data: site × month worksheet; units by exact definition (MWh, GJ, kL, tonne, lakh, crore);
   "Add up to year" writes the yearly draft only when all 12 months exist.
+
+## Report (Part 3)
+- BRSR workbook: 34 questions across Sections A, B and C covering all nine BRSR Core attributes and the voluntary
+  green-credits indicator (SEBI, 28 March 2025). Numbers fill from data; written answers have owner, draft →
+  approval (four-eyes), and copy last year's approved answers as drafts.
+- Assurance pack (ZIP): values with evidence level and SHA-256, workbook, audit trail with hashes, chain check,
+  original evidence files. Works for an assessment or an assurance engagement.
+- Not built: XBRL export (needs the SEBI/NSE taxonomy file; to be added once checked).
