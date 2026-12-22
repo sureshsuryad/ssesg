@@ -3,7 +3,7 @@
 Health is a rule on real counts and the firm's own deadline, not a score:
   done   - the year's data is ready to report
   red    - deadline passed, or 14 days or less left with required values still missing
-  amber  - 30 days or less left, overdue data tasks, values waiting for approval, or no deadline set
+  amber  - no data entered yet, 30 days or less left, overdue data tasks, values waiting for approval, or no deadline set
   green  - none of the above
 """
 from datetime import date
@@ -13,7 +13,7 @@ SERVICES = {"brsr": "BRSR report", "ghg": "GHG inventory (Scope 1-3)", "full": "
 
 
 def health(*, deadline: date | None, today: date, ready: bool, required_missing: int,
-           waiting_approval: int, overdue_tasks: int) -> dict:
+           waiting_approval: int, overdue_tasks: int, started: bool = True) -> dict:
     days = (deadline - today).days if deadline else None
     if ready:
         return {"level": "done", "days_left": days, "reason": "Ready to report"}
@@ -26,11 +26,13 @@ def health(*, deadline: date | None, today: date, ready: bool, required_missing:
         return {"level": "amber", "days_left": None, "reason": "No deadline set"}
     if days <= 30:
         return {"level": "amber", "days_left": days, "reason": f"{days} day(s) left"}
+    if not started:
+        return {"level": "amber", "days_left": days, "reason": "No data entered yet"}
     if overdue_tasks:
         return {"level": "amber", "days_left": days, "reason": f"{overdue_tasks} overdue data task(s) at the client"}
     if waiting_approval:
         return {"level": "amber", "days_left": days, "reason": f"{waiting_approval} value(s) waiting for approval"}
-    return {"level": "green", "days_left": days, "reason": "On track"}
+    return {"level": "green", "days_left": days, "reason": f"{days} day(s) left"}
 
 
 def summary(rows: list[dict]) -> dict:

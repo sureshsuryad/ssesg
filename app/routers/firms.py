@@ -223,6 +223,7 @@ def firm_portfolio(firm_id: int, fy: str = Query(pattern=FY_PATTERN), db: Sessio
         j = journey_for(db, company, fy, user.email, role_of(db, user, company) or "viewer")
         waiting = sum(w["count"] for w in j["waiting"] if w["key"] == "approvals")
         overdue = sum(t["state"] == "overdue" for t in open_tasks(db, company, fy, today))
+        n_values = db.query(MetricValue).filter(MetricValue.company_id == company.id, MetricValue.fy == fy).count()
         rows.append({
             "company_id": company.id, "name": company.name, "sector": company.sector,
             "service": fc.service, "service_label": portfolio.SERVICES.get(fc.service, fc.service),
@@ -231,10 +232,10 @@ def firm_portfolio(firm_id: int, fy: str = Query(pattern=FY_PATTERN), db: Sessio
             "steps": {k: {"done": v["done"], "pct": v.get("pct")} for k, v in j["steps"].items()},
             "waiting_approval": waiting, "overdue_tasks": overdue, "required_missing": j["required_missing"],
             "evidence_pct": j["evidence_pct"],
-            "values": db.query(MetricValue).filter(MetricValue.company_id == company.id, MetricValue.fy == fy).count(),
+            "values": n_values,
             "health": portfolio.health(deadline=fc.deadline, today=today, ready=j["steps"]["report"]["done"],
                                        required_missing=j["required_missing"], waiting_approval=waiting,
-                                       overdue_tasks=overdue),
+                                       overdue_tasks=overdue, started=n_values > 0),
         })
     rows = portfolio.sort_rows(rows)
     return {"firm": {"id": firm.id, "name": firm.name}, "fy": fy, "today": today.isoformat(),

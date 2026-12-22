@@ -21,7 +21,8 @@ def test_health_rules_use_counts_and_the_firms_deadline():
     assert h(deadline=None)["reason"] == "No deadline set"
     assert h(overdue_tasks=2)["level"] == "amber"
     assert h(waiting_approval=5)["reason"].startswith("5 value")
-    assert h()["level"] == "green"
+    assert h(started=False)["reason"] == "No data entered yet"
+    assert h()["level"] == "green" and h()["reason"] == "60 day(s) left"
 
 
 def test_portfolio_sorts_most_urgent_first():
