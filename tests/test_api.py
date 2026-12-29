@@ -163,6 +163,14 @@ def test_audit_detects_tampering(company, configured):
     assert result["valid"] is False and result["broken_at_id"] == 3
 
 
+def test_factor_library_works_on_an_empty_database(client):
+    """The first thing a new platform admin does: nothing is in Settings yet."""
+    r = client.post("/settings/factor-library/india/apply", json={})
+    assert r.status_code == 200, r.text
+    assert len(r.json()["applied"]) == 5
+    assert client.get("/settings").json()["emission_factors"]["E_ELEC_GRID_KWH"]["value"] == 0.675
+
+
 def test_factor_library_loads_published_factors_with_sources(client):
     lib = client.get("/settings/factor-library").json()["packs"]["india"]
     grid = next(f for f in lib["factors"] if f["metric_code"] == "E_ELEC_GRID_KWH")

@@ -110,6 +110,7 @@ def _load(db: Session, key: str) -> Setting:
     if row is None:
         row = Setting(key=key, value={})
         db.add(row)
+        db.flush()  # so a second _load in the same request finds this row instead of adding another
     return row
 
 
